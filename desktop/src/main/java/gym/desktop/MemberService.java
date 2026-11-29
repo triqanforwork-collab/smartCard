@@ -43,6 +43,9 @@ public class MemberService {
         if (photo != null && photo.length > 0) card.setPhoto(photo);
         db.addMember(info, card.getPublicKey());
         db.log(info.maHV, "Phát hành thẻ", info.hoTen, false);
+        if (!card.isVirtual()) {
+            saveVirtualBackup(pin, adminPin, info, photo, 0, 0);
+        }
     }
 
     /**
@@ -52,12 +55,12 @@ public class MemberService {
     public MemberInfo login(String pin) throws CardException, CardService.CardError, SQLException {
         card.verifyPin(pin);
         MemberInfo info = card.getInfo();
-        PublicKey key = db.publicKey(info.maHV);
+        PublicKey key = expectedPublicKey(info.maHV);
         if (key == null) {
             db.log(info.maHV, "Thẻ chưa đăng ký", "Thẻ mang mã " + info.maHV + " không có trong CSDL", true);
             throw new CardService.CardError(0, "Thẻ của " + info.maHV + " chưa được đăng ký trong CSDL phòng gym");
         }
-        if (db.isLostCard(info.maHV, card.getPublicKey())) {
+        if (isCardDisabled(info.maHV)) {
             db.log(info.maHV, "Dùng thẻ đã báo mất", "Thẻ bị từ chối", true);
             card.disconnect();
             throw new CardService.CardError(0, "Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ), không sử dụng được. Liên hệ quầy để được cấp lại thẻ.");
@@ -69,6 +72,18 @@ public class MemberService {
             throw new CardService.CardError(0, "Thẻ không hợp lệ: chữ ký không khớp khóa công khai đã đăng ký (thẻ giả?)");
         }
         return info;
+    }
+
+    private PublicKey expectedPublicKey(String maHV) throws SQLException {
+        return card.isVirtual() ? db.virtualPublicKey(maHV) : db.publicKey(maHV);
+    }
+
+    private boolean isCardDisabled(String maHV) throws CardException, CardService.CardError, SQLException {
+        if (card.isVirtual()) {
+            String st = db.memberStatus(maHV);
+            return Database.LOST.equals(st) || Database.BROKEN.equals(st);
+        }
+        return db.isLostCard(maHV, card.getPublicKey());
     }
 
     /**
@@ -91,11 +106,23 @@ public class MemberService {
         card.updateInfo(info);
         db.updateMember(info);
         db.log(info.maHV, "Sửa thông tin", null, false);
+        updateVirtual(info.maHV, vc -> {
+            vc.infoBytes = info.toBytes();
+            vc.label = info.maHV + " – " + info.hoTen;
+        });
     }
 
     public void changePin(String maHV, String oldPin, String newPin) throws CardException, CardService.CardError {
         card.changePin(oldPin, newPin);
         db.log(maHV, "Đổi PIN", null, false);
+        try {
+            updateVirtual(maHV, vc -> {
+                vc.userPin = newPin;
+                vc.pinTries = 3;
+                vc.state = CardService.STATE_READY;
+            });
+        } catch (SQLException ignored) {
+        }
     }
 
     /**
@@ -129,11 +156,16 @@ public class MemberService {
         card.changeAdminPin(old, adminPin);
         db.setMemberAdminPinVersion(maHV, cur);
         db.log(maHV, "Cập nhật PIN Admin trên thẻ", "Phiên bản " + ver + " → " + cur, false);
+        updateVirtual(maHV, vc -> {
+            vc.adminPin = adminPin;
+            vc.adminTries = 3;
+        });
     }
 
     /** Mã hội viên của thẻ đang cắm, tra theo khóa công khai (không cần PIN hội viên). */
     private String cardOwner() throws CardException, CardService.CardError, SQLException {
-        return db.memberByKey(card.getPublicKey());
+        PublicKey key = card.getPublicKey();
+        return card.isVirtual() ? db.virtualMemberByKey(key) : db.memberByKey(key);
     }
 
     /** Admin mở khóa thẻ bằng PIN Admin (thẻ đang khóa nên tra hội viên theo khóa công khai của thẻ). */
@@ -144,6 +176,10 @@ public class MemberService {
         try {
             card.unblock(adminPin);
             db.log(maHV, "Mở khóa thẻ", null, false);
+            updateVirtual(maHV, vc -> {
+                vc.pinTries = 3;
+                vc.state = CardService.STATE_READY;
+            });
         } catch (CardService.CardError e) {
             db.log(maHV, "Mở khóa thẻ thất bại", e.getMessage(), true);
             throw e;
@@ -158,6 +194,11 @@ public class MemberService {
         try {
             card.resetPin(adminPin, newPin);
             db.log(maHV, "Đặt lại PIN", null, false);
+            updateVirtual(maHV, vc -> {
+                vc.userPin = newPin;
+                vc.pinTries = 3;
+                vc.state = CardService.STATE_READY;
+            });
         } catch (CardService.CardError e) {
             db.log(maHV, "Đặt lại PIN thất bại", e.getMessage(), true);
             throw e;
@@ -180,6 +221,9 @@ public class MemberService {
         card.verifyPin(pin);
         if (photo != null && photo.length > 0) card.setPhoto(photo);
         db.reissue(info, card.getPublicKey());
+        if (!card.isVirtual()) {
+            saveVirtualBackup(pin, adminPin, info, photo, 0, 0);
+        }
         if (oldBalance > 0) {
             new WalletService(card, db).deposit(info.maHV, oldBalance, adminPin, Database.TRANSFER, "Chuyển số dư từ thẻ đã báo mất");
         }
@@ -206,12 +250,24 @@ public class MemberService {
     public Swipe swipe(LocalDateTime now) throws CardException, CardService.CardError, SQLException {
         if (!card.isInitialized()) throw new IllegalStateException("Thẻ chưa được phát hành");
         PublicKey key = card.getPublicKey();
-        String disabled = db.disabledCardOwner(key);
-        if (disabled != null) {
-            db.log(disabled, "Dùng thẻ đã báo mất", "Check-in bị từ chối", true);
-            throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ). Mời ra quầy.");
+        String maHV;
+        if (card.isVirtual()) {
+            maHV = db.virtualMemberByKey(key);
+            if (maHV != null) {
+                String st = db.memberStatus(maHV);
+                if (Database.LOST.equals(st) || Database.BROKEN.equals(st)) {
+                    db.log(maHV, "Dùng thẻ đã báo mất", "Check-in bị từ chối", true);
+                    throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ). Mời ra quầy.");
+                }
+            }
+        } else {
+            String disabled = db.disabledCardOwner(key);
+            if (disabled != null) {
+                db.log(disabled, "Dùng thẻ đã báo mất", "Check-in bị từ chối", true);
+                throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ). Mời ra quầy.");
+            }
+            maHV = db.memberByKey(key);
         }
-        String maHV = db.memberByKey(key);
         if (maHV == null) {
             db.log(null, "Thẻ chưa đăng ký", "Check-in bị từ chối", true);
             throw new IllegalStateException("Thẻ chưa được đăng ký tại phòng gym");
@@ -267,5 +323,43 @@ public class MemberService {
         } catch (GeneralSecurityException e) {
             return false;
         }
+    }
+
+    /** Lưu bản sao thẻ vừa khởi tạo trên JCIDE vào bảng virtual_cards để dùng lại ở Khay đa thẻ. */
+    private void saveVirtualBackup(String pin, String adminPin, MemberInfo info, byte[] photo, long balance, long txCount)
+            throws SQLException {
+        db.deleteVirtualCardsByMember(info.maHV);
+        VirtualCard vc = db.createVirtualCard(info.maHV + " – " + info.hoTen);
+        vc.maHV = info.maHV;
+        vc.state = CardService.STATE_READY;
+        vc.pinTries = 3;
+        vc.adminTries = 3;
+        vc.userPin = pin;
+        vc.adminPin = adminPin;
+        vc.infoBytes = info.toBytes();
+        vc.photoBytes = photo == null ? new byte[0] : photo.clone();
+        vc.balance = balance;
+        vc.txCount = txCount;
+        try {
+            var kpg = java.security.KeyPairGenerator.getInstance("RSA");
+            kpg.initialize(1024);
+            var kp = kpg.generateKeyPair();
+            vc.rsaPub = kp.getPublic().getEncoded();
+            vc.rsaPriv = kp.getPrivate().getEncoded();
+        } catch (GeneralSecurityException e) {
+            throw new SQLException("Không sinh được khóa sao lưu thẻ ảo", e);
+        }
+        db.saveVirtualCard(vc);
+        card.notifyVirtualChanged();
+    }
+
+    /** Cập nhật bản sao thẻ trong virtual_cards khi thao tác trên JCIDE (nếu có). */
+    void updateVirtual(String maHV, java.util.function.Consumer<VirtualCard> updater) throws SQLException {
+        if (card.isVirtual() || maHV == null) return;
+        VirtualCard vc = db.virtualCardByMember(maHV);
+        if (vc == null) return;
+        updater.accept(vc);
+        db.saveVirtualCard(vc);
+        card.notifyVirtualChanged();
     }
 }

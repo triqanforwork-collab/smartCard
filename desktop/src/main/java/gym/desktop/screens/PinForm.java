@@ -108,9 +108,7 @@ public class PinForm extends javax.swing.JPanel {
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
         txtPin.setText("");
-        app.member = null;
-        app.card.disconnect();
-        app.go(MainFrame.CONNECT);
+        app.logout();
     }//GEN-LAST:event_btnBackActionPerformed
 
     private void btnKhoaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKhoaActionPerformed

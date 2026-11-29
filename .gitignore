@@ -4,6 +4,7 @@ nbproject/private/
 *.cap
 gym.db
 db.properties
+vnpay.properties
 # JCIDE: file tự sinh khi build/chạy, cấu hình riêng từng máy
 applet/bin/
 applet/.jcide/

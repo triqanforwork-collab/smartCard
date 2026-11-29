@@ -157,6 +157,17 @@ public class PayForm extends javax.swing.JPanel {
             int i = cboPackage.getSelectedIndex();
             if (i < 0) throw new IllegalArgumentException("Chưa chọn gói tập");
             Database.GymPackage pkg = packages.get(i);
+            long bal = app.wallet.balance().balance();
+            if (bal < pkg.price()) {
+                int qr = JOptionPane.showConfirmDialog(this,
+                        "Số dư trên thẻ (" + bal + " nghìn) chưa đủ để mua " + pkg.name() + " (" + pkg.price() + " nghìn).\n"
+                                + "Bạn có muốn quét mã QR thanh toán để tự động nạp và gia hạn gói luôn không?",
+                        "Số dư chưa đủ", JOptionPane.YES_NO_OPTION);
+                if (qr == JOptionPane.YES_OPTION && QrPayDialog.open(app, this, pkg)) {
+                    refresh();
+                }
+                return;
+            }
             if (JOptionPane.showConfirmDialog(this, "Thanh toán " + pkg.price() + " nghìn đồng cho " + pkg.name() + "?",
                     "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.member = app.wallet.payPackage(app.member, pkg);

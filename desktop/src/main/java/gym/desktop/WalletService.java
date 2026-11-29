@@ -50,6 +50,10 @@ public class WalletService {
             throw e;
         }
         record(maHV, type, amount, nonce, r, note);
+        new MemberService(card, db).updateVirtual(maHV, vc -> {
+            vc.balance = r.balance();
+            vc.txCount = r.txCount();
+        });
         return r;
     }
 
@@ -67,6 +71,11 @@ public class WalletService {
         member.hanGoi = newExpiry(member.hanGoi, pkg.months(), LocalDate.now()).format(DATE);
         card.updateInfo(member);
         db.updateMember(member);
+        new MemberService(card, db).updateVirtual(member.maHV, vc -> {
+            vc.balance = r.balance();
+            vc.txCount = r.txCount();
+            vc.infoBytes = member.toBytes();
+        });
         return member;
     }
 
@@ -85,7 +94,7 @@ public class WalletService {
     /** Kiểm tra giao dịch thẻ trả về rồi ghi vào CSDL; sai thì ghi nhật ký cảnh báo, báo lỗi, không ghi giao dịch. */
     private void record(String maHV, String type, long amount, byte[] nonce, CardService.TxResult r, String note)
             throws CardService.CardError, SQLException {
-        PublicKey key = db.publicKey(maHV);
+        PublicKey key = card.isVirtual() ? db.virtualPublicKey(maHV) : db.publicKey(maHV);
         if (key == null) {
             throw new CardService.CardError(0, "Không có khóa công khai của " + maHV + " trong CSDL, không kiểm tra được giao dịch");
         }

@@ -149,6 +149,7 @@ public class TopUpForm extends javax.swing.JPanel {
             long amount = Input.amount(txtAmount);
             String adminPin = Input.pin(txtAdminPin, null, "PIN Admin");
             CardService.TxResult r = app.wallet.topUp(app.member.maHV, amount, adminPin, app::askSecret);
+            app.kioskAdminPin = adminPin;
             txtAmount.setText("");
             refresh();
             JOptionPane.showMessageDialog(this, "Đã nạp " + amount + " nghìn đồng. Số dư: " + r.balance()

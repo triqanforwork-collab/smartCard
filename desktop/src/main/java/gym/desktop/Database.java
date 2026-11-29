@@ -167,6 +167,23 @@ public class Database implements AutoCloseable {
                         hash       BLOB NOT NULL,
                         iterations INTEGER NOT NULL,
                         created_at TEXT NOT NULL""" + tail);
+            st.execute("""
+                    CREATE TABLE IF NOT EXISTS virtual_cards (
+                        id          VARCHAR(36) PRIMARY KEY,
+                        label       VARCHAR(100) NOT NULL,
+                        ma_hv       VARCHAR(20),
+                        state       INTEGER NOT NULL DEFAULT 0,
+                        pin_tries   INTEGER NOT NULL DEFAULT 3,
+                        admin_tries INTEGER NOT NULL DEFAULT 3,
+                        user_pin    VARCHAR(16),
+                        admin_pin   VARCHAR(16),
+                        info_bytes  BLOB,
+                        photo_bytes BLOB,
+                        balance     BIGINT NOT NULL DEFAULT 0,
+                        tx_count    BIGINT NOT NULL DEFAULT 0,
+                        rsa_pub     BLOB,
+                        rsa_priv    BLOB,
+                        created_at  TEXT NOT NULL""" + tail);
             // Cột thêm sau: CSDL tạo từ bản cũ được bổ sung, dữ liệu giữ nguyên
             addColumnIfMissing("members", "the_so", "INTEGER NOT NULL DEFAULT 1");
             addColumnIfMissing("members", "trang_thai", "VARCHAR(30) NOT NULL DEFAULT '" + ACTIVE + "'");
@@ -836,6 +853,131 @@ public class Database implements AutoCloseable {
                 return rs.next() ? rs.getLong(1) : 0;
             }
         }
+    }
+
+    // ==================== Thẻ ảo (Đa thẻ) ====================
+
+    public VirtualCard createVirtualCard(String label) throws SQLException {
+        String id = java.util.UUID.randomUUID().toString();
+        String now = now();
+        VirtualCard vc = new VirtualCard(id, label, now);
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO virtual_cards (id, label, ma_hv, state, pin_tries, admin_tries, balance, tx_count, created_at)
+                VALUES (?, ?, NULL, 0, 3, 3, 0, 0, ?)""")) {
+            ps.setString(1, vc.id);
+            ps.setString(2, vc.label);
+            ps.setString(3, vc.createdAt);
+            ps.executeUpdate();
+        }
+        return vc;
+    }
+
+    public List<VirtualCard> listVirtualCards() throws SQLException {
+        List<VirtualCard> list = new ArrayList<>();
+        try (Statement st = conn.createStatement();
+             ResultSet rs = st.executeQuery("SELECT * FROM virtual_cards ORDER BY created_at, id")) {
+            while (rs.next()) list.add(readVirtualCard(rs));
+        }
+        return list;
+    }
+
+    public VirtualCard getVirtualCard(String id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM virtual_cards WHERE id = ?")) {
+            ps.setString(1, id);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? readVirtualCard(rs) : null;
+            }
+        }
+    }
+
+    public VirtualCard virtualCardByMember(String maHV) throws SQLException {
+        if (maHV == null) return null;
+        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM virtual_cards WHERE ma_hv = ?")) {
+            ps.setString(1, maHV);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? readVirtualCard(rs) : null;
+            }
+        }
+    }
+
+    public void deleteVirtualCardsByMember(String maHV) throws SQLException {
+        if (maHV == null) return;
+        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM virtual_cards WHERE ma_hv = ?")) {
+            ps.setString(1, maHV);
+            ps.executeUpdate();
+        }
+    }
+
+    public PublicKey virtualPublicKey(String maHV) throws SQLException {
+        VirtualCard vc = virtualCardByMember(maHV);
+        if (vc == null || vc.rsaPub == null) return null;
+        try {
+            return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(vc.rsaPub));
+        } catch (GeneralSecurityException e) {
+            throw new SQLException("Khóa công khai thẻ ảo không hợp lệ", e);
+        }
+    }
+
+    public String virtualMemberByKey(PublicKey key) throws SQLException {
+        if (key == null) return null;
+        byte[] enc = key.getEncoded();
+        try (PreparedStatement ps = conn.prepareStatement("SELECT ma_hv, rsa_pub FROM virtual_cards WHERE ma_hv IS NOT NULL")) {
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    if (Arrays.equals(enc, rs.getBytes("rsa_pub"))) return rs.getString("ma_hv");
+                }
+            }
+        }
+        return null;
+    }
+
+    public void saveVirtualCard(VirtualCard vc) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                UPDATE virtual_cards
+                SET label = ?, ma_hv = ?, state = ?, pin_tries = ?, admin_tries = ?,
+                    user_pin = ?, admin_pin = ?, info_bytes = ?, photo_bytes = ?,
+                    balance = ?, tx_count = ?, rsa_pub = ?, rsa_priv = ?
+                WHERE id = ?""")) {
+            ps.setString(1, vc.label);
+            ps.setString(2, vc.maHV);
+            ps.setInt(3, vc.state);
+            ps.setInt(4, vc.pinTries);
+            ps.setInt(5, vc.adminTries);
+            ps.setString(6, vc.userPin);
+            ps.setString(7, vc.adminPin);
+            ps.setBytes(8, vc.infoBytes);
+            ps.setBytes(9, vc.photoBytes);
+            ps.setLong(10, vc.balance);
+            ps.setLong(11, vc.txCount);
+            ps.setBytes(12, vc.rsaPub);
+            ps.setBytes(13, vc.rsaPriv);
+            ps.setString(14, vc.id);
+            ps.executeUpdate();
+        }
+    }
+
+    public void deleteVirtualCard(String id) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM virtual_cards WHERE id = ?")) {
+            ps.setString(1, id);
+            ps.executeUpdate();
+        }
+    }
+
+    private static VirtualCard readVirtualCard(ResultSet rs) throws SQLException {
+        VirtualCard vc = new VirtualCard(rs.getString("id"), rs.getString("label"), rs.getString("created_at"));
+        vc.maHV = rs.getString("ma_hv");
+        vc.state = rs.getInt("state");
+        vc.pinTries = rs.getInt("pin_tries");
+        vc.adminTries = rs.getInt("admin_tries");
+        vc.userPin = rs.getString("user_pin");
+        vc.adminPin = rs.getString("admin_pin");
+        vc.infoBytes = rs.getBytes("info_bytes");
+        vc.photoBytes = rs.getBytes("photo_bytes");
+        vc.balance = rs.getLong("balance");
+        vc.txCount = rs.getLong("tx_count");
+        vc.rsaPub = rs.getBytes("rsa_pub");
+        vc.rsaPriv = rs.getBytes("rsa_priv");
+        return vc;
     }
 
     private static String now() {
