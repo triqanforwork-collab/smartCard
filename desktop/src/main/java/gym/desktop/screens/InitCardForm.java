@@ -219,12 +219,14 @@ public class InitCardForm extends javax.swing.JPanel {
             if (app.reissue != null) {
                 // Cấp lại thẻ: thay khóa công khai, chuyển số dư theo CSDL sang thẻ mới (xem MemberService.reissueCard)
                 app.members.reissueCard(pin, admin, m, photoBytes);
+                app.kioskAdminPin = admin;
                 app.reissue = null;
                 app.member = m;
                 JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ". Số dư của thẻ cũ đã được chuyển sang thẻ mới.");
             } else {
                 // Khởi tạo thẻ, ghi ảnh, lưu hội viên + khóa công khai RSA vào CSDL (xem MemberService.issueCard)
                 app.members.issueCard(pin, admin, m, photoBytes);
+                app.kioskAdminPin = admin;
                 app.member = m;
                 JOptionPane.showMessageDialog(this, "Khởi tạo thẻ thành công. Mã hội viên: " + m.maHV);
             }

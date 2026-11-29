@@ -31,8 +31,29 @@ public class CardService {
     /** Trạng thái thẻ trong GET_STATUS. */
     public static final int STATE_BLANK = 0, STATE_READY = 1, STATE_BLOCKED = 2;
 
+    /** Tên đầu đọc ảo đa thẻ nội bộ (lưu trong CSDL). */
+    public static final String VIRTUAL_READER = "Đầu đọc thẻ ảo (Đa thẻ)";
+
     private Card card;
     private CardChannel channel;
+    private VirtualCardManager virtualCards;
+    private boolean virtualConnected;
+
+    public void setVirtualCards(VirtualCardManager virtualCards) {
+        this.virtualCards = virtualCards;
+    }
+
+    public VirtualCardManager virtualCards() {
+        return virtualCards;
+    }
+
+    public boolean isVirtual() {
+        return virtualConnected;
+    }
+
+    public void notifyVirtualChanged() {
+        if (virtualCards != null) virtualCards.notifyListeners();
+    }
 
     /** Tên các đầu đọc đang có (đầu đọc ảo của JCIDE chỉ xuất hiện khi JCIDE đang Run). */
     public static List<String> readers() {
@@ -48,6 +69,14 @@ public class CardService {
     /** Kết nối đầu đọc và SELECT applet. */
     public void connect(String readerName) throws CardException, CardError {
         disconnect();
+        if (VIRTUAL_READER.equals(readerName)) {
+            if (virtualCards == null || !virtualCards.hasCard()) {
+                throw new CardError(0, "Chưa cắm thẻ vào đầu đọc ảo! Hãy chọn một thẻ ở Khay thẻ bên cạnh và bấm Cắm thẻ.");
+            }
+            virtualCards.inserted().deselect();
+            virtualConnected = true;
+            return;
+        }
         CardTerminal t = TerminalFactory.getDefault().terminals().getTerminal(readerName);
         if (t == null) throw new CardError(0, "Không tìm thấy đầu đọc " + readerName);
         card = t.connect("*");
@@ -56,10 +85,14 @@ public class CardService {
     }
 
     public boolean isConnected() {
-        return channel != null;
+        return virtualConnected || channel != null;
     }
 
     public void disconnect() {
+        if (virtualConnected && virtualCards != null && virtualCards.hasCard()) {
+            virtualCards.inserted().deselect();
+        }
+        virtualConnected = false;
         try {
             if (card != null) card.disconnect(false);
         } catch (CardException ignored) {
@@ -70,6 +103,17 @@ public class CardService {
 
     /** Gửi 1 lệnh tới applet. le = số byte muốn nhận (0 nếu không cần). SW khác 9000 thì ném CardError. */
     byte[] send(int ins, int p1, int p2, byte[] data, int le) throws CardException, CardError {
+        if (virtualConnected) {
+            if (virtualCards == null || !virtualCards.hasCard()) {
+                throw new CardError(0, "Thẻ ảo đã bị rút khỏi đầu đọc");
+            }
+            byte[] res = virtualCards.inserted().processApdu(ins, p1, p2, data, virtualCards.db());
+            if (ins == INS_INIT || ins == INS_UPDATE_INFO || ins == INS_VERIFY_PIN
+                    || ins == INS_UNBLOCK || ins == INS_RESET_PIN || ins == INS_TOPUP || ins == INS_PAY) {
+                virtualCards.notifyListeners();
+            }
+            return res;
+        }
         if (channel == null) throw new CardError(0, "Chưa kết nối thẻ");
         CommandAPDU c = data == null || data.length == 0
                 ? new CommandAPDU(CLA, ins, p1, p2, le)

@@ -177,6 +177,7 @@ public class MembersForm extends javax.swing.JPanel {
                     + "?\nThẻ này sẽ không dùng được nữa.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.reportLost(r.info().maHV);
             app.db.log(r.info().maHV, "Báo mất thẻ", "Thẻ số " + r.cardNo(), true);
+            app.card.notifyVirtualChanged();
             search();
         } catch (Exception e) {
             app.error(e);
@@ -193,6 +194,7 @@ public class MembersForm extends javax.swing.JPanel {
                     + "\nsố dư theo CSDL được chuyển sang thẻ mới.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.disableCard(r.info().maHV, Database.BROKEN);
             app.db.log(r.info().maHV, "Đổi thẻ (thẻ hỏng / khóa PIN Admin)", "Thẻ số " + r.cardNo(), false);
+            app.card.notifyVirtualChanged();
             app.reissue = r.info();
             JOptionPane.showMessageDialog(this, "Cắm một thẻ trắng vào đầu đọc rồi bấm Kết nối để cấp thẻ mới cho " + r.info().maHV + ".");
             app.go(MainFrame.CONNECT);

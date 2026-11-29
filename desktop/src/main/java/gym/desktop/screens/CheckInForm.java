@@ -1,5 +1,6 @@
 package gym.desktop.screens;
 
+import gym.desktop.CardService;
 import gym.desktop.MainFrame;
 import gym.desktop.MemberService;
 import java.awt.Color;
@@ -179,18 +180,33 @@ public class CheckInForm extends javax.swing.JPanel {
                     kiosk = null;
                     return;
                 }
-                CardTerminal t = terminal();
-                if (t == null) {
-                    show(null, "Không thấy đầu đọc thẻ. Hãy bấm Run trong JCIDE.", Color.GRAY);
-                    Thread.sleep(2000);
+                if (app.virtualCards != null && app.virtualCards.hasCard()) {
+                    rescan = false;
+                    long shownAt = System.currentTimeMillis();
+                    check(CardService.VIRTUAL_READER);
+                    while (kiosk == me && !rescan && isShowing() && app.virtualCards.hasCard()) {
+                        Thread.sleep(300);
+                    }
+                    long left = 2500 - (System.currentTimeMillis() - shownAt);
+                    if (left > 0 && !rescan && app.virtualCards.hasCard()) Thread.sleep(left);
+                    show(null, "MỜI QUẸT THẺ", Color.DARK_GRAY);
                     continue;
                 }
-                if (!t.waitForCardPresent(1000)) continue;
+                if (CardService.VIRTUAL_READER.equals(app.activeReader)) {
+                    Thread.sleep(300);
+                    continue;
+                }
+                CardTerminal t = terminal();
+                if (t == null) {
+                    Thread.sleep(400);
+                    continue;
+                }
+                if (!t.waitForCardPresent(400)) continue;
                 rescan = false;
                 long shownAt = System.currentTimeMillis();
                 check(t.getName());
-                while (kiosk == me && !rescan && isShowing() && !t.waitForCardAbsent(500)) {
-                    // thẻ vẫn cắm: giữ kết quả cho tới khi rút thẻ hoặc bấm Quẹt lại
+                while (kiosk == me && !rescan && isShowing() && !t.waitForCardAbsent(400)) {
+                    if (app.virtualCards != null && app.virtualCards.hasCard()) break;
                 }
                 long left = 3000 - (System.currentTimeMillis() - shownAt);
                 if (left > 0 && !rescan) Thread.sleep(left);

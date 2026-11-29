@@ -37,6 +37,7 @@ public class MainFrame extends JFrame {
 
     public final CardService card = new CardService();
     public final Database db;
+    public final VirtualCardManager virtualCards;
     public final MemberService members;
     public final WalletService wallet;
     /** Hội viên của thẻ đang đăng nhập (null khi chưa đăng nhập). */
@@ -45,6 +46,10 @@ public class MainFrame extends JFrame {
     public String admin;
     /** Hội viên đang được cấp lại thẻ (chọn ở Danh sách hội viên); null khi phát hành thẻ mới bình thường. */
     public MemberInfo reissue;
+    /** Đầu đọc đang được chọn ở màn Kết nối (hoặc khi cắm thẻ từ Khay đa thẻ). */
+    public String activeReader = CardService.VIRTUAL_READER;
+    /** PIN Admin được lưu tạm trong RAM để Kiosk QR tự động nạp tiền sau khi cổng thanh toán xác nhận. */
+    public String kioskAdminPin;
 
     private String screen = CONNECT;
     private long lastActivity = System.currentTimeMillis();
@@ -55,6 +60,8 @@ public class MainFrame extends JFrame {
     public MainFrame(Database db) {
         super("Thẻ hội viên phòng gym");
         this.db = db;
+        virtualCards = new VirtualCardManager(db);
+        card.setVirtualCards(virtualCards);
         members = new MemberService(card, db);
         wallet = new WalletService(card, db);
 
@@ -80,7 +87,10 @@ public class MainFrame extends JFrame {
             }
         }).start();
 
-        setContentPane(root);
+        JPanel shell = new JPanel(new BorderLayout());
+        shell.add(root, BorderLayout.CENTER);
+        shell.add(new CardDockPanel(this), BorderLayout.EAST);
+        setContentPane(shell);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
@@ -92,8 +102,12 @@ public class MainFrame extends JFrame {
                 }
             }
         });
-        setSize(900, 600);
+        setSize(1180, 640);
         setLocationRelativeTo(null);
+    }
+
+    public String currentScreen() {
+        return screen;
     }
 
     public void go(String screen) {
@@ -108,10 +122,11 @@ public class MainFrame extends JFrame {
         reissue = null;
     }
 
-    /** Đăng xuất: quên hội viên đang đăng nhập, ngắt thẻ, về màn Kết nối. */
+    /** Đăng xuất: quên hội viên đang đăng nhập, ngắt thẻ, rút thẻ khỏi khay ảo và về màn Kết nối. */
     public void logout() {
         member = null;
         card.disconnect();
+        if (virtualCards != null && virtualCards.hasCard()) virtualCards.eject();
         go(CONNECT);
     }
 
@@ -164,6 +179,24 @@ public class MainFrame extends JFrame {
         Object[] form = {message, f};
         return JOptionPane.showConfirmDialog(this, form, "Xác nhận", JOptionPane.OK_CANCEL_OPTION,
                 JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION ? new String(f.getPassword()) : null;
+    }
+
+    /** Lấy PIN Admin của Kiosk (đã lưu trong phiên hoặc hỏi xác nhận một lần). */
+    public String ensureKioskAdminPin() throws SQLException {
+        int ver = db.adminPinVersion();
+        if (ver == 0) {
+            throw new IllegalStateException("Phòng gym chưa đặt PIN Admin (Quản trị → Đổi PIN Admin)");
+        }
+        if (kioskAdminPin != null && db.checkAdminPin(kioskAdminPin, ver)) {
+            return kioskAdminPin;
+        }
+        String pin = askSecret("Nhập PIN Admin phòng gym để kích hoạt Kiosk QR tự động:");
+        if (pin == null) return null;
+        if (!db.checkAdminPin(pin, ver)) {
+            throw new IllegalArgumentException("PIN Admin không đúng");
+        }
+        kioskAdminPin = pin;
+        return pin;
     }
 
     public void error(Exception e) {
