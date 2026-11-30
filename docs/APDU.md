@@ -121,6 +121,12 @@ Lớp `MemberInfo.java` bên desktop ghép và tách sẵn. Thẻ lưu nguyên k
 | `6D00` | INS không tồn tại |
 | `6E00` | Sai CLA (phải là `B0`) |
 
+## Bản mô phỏng bằng phần mềm (khay đa thẻ)
+
+`desktop/.../VirtualCard.java` thực hiện cùng bộ lệnh trên bằng Java để demo nhiều thẻ (đầu đọc "Đầu đọc thẻ ảo (Đa thẻ)").
+Trạng thái thẻ ảo lưu trong bảng `virtual_cards` của CSDL, không có phần cứng bảo vệ khóa như thẻ thật (xem mục Hạn chế trong README).
+Đổi lệnh APDU thì sửa cả `VirtualCard.java`.
+
 ## Thử bằng Debug Shell của JCIDE
 
 ```

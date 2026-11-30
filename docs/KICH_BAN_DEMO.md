@@ -50,11 +50,13 @@ Dữ liệu dùng trong demo:
 | 23 | Chọn ảnh, nhập PIN `1357` 2 lần, PIN Admin `87654321` → **Khởi tạo thẻ** | "Đã cấp lại thẻ… Số dư của thẻ cũ đã được chuyển sang thẻ mới", số dư 1200, gói và hạn gói giữ nguyên | Số dư lấy từ CSDL (giao dịch cuối có chữ ký hợp lệ của thẻ cũ), nạp vào thẻ mới bằng giao dịch "Chuyển số dư" cũng ký RSA |
 | 24 | Quản trị → **Nhật ký**, chọn "Chỉ cảnh báo" | Thấy: Sai PIN Admin, Phát hiện thẻ giả, Báo mất thẻ | Mọi thao tác đều ghi nhật ký kèm Admin thực hiện; cảnh báo lọc riêng |
 | 25 | Quản trị → **Đổi PIN Admin**: PIN hiện tại `87654321`, PIN mới `13572468` 2 lần → **Đổi PIN Admin**. Về màn Kết nối, Kết nối, đăng nhập `1357`, **Nạp tiền** 100 với PIN Admin `13572468` | Phần mềm hỏi PIN Admin cũ: nhập `87654321` → nạp thành công | Đổi PIN Admin chung khi nhân viên nghỉ việc. CSDL lưu PIN theo phiên bản; thẻ cũ được đổi sang PIN mới bằng lệnh CHANGE_ADMIN_PIN ngay lần đầu Admin thao tác, dữ liệu giữ nguyên |
-| 26 | (Nói, không cần chờ) | | **Quên mật khẩu**: màn Đăng nhập Admin → Quên mật khẩu, nhập mã khôi phục. **Quên PIN Admin**: màn Đổi PIN Admin → Quên PIN Admin, cũng bằng mã khôi phục. Admin không thao tác 5 phút thì tự đăng xuất. Màn Nhập PIN có nút **Quay lại** để rút thẻ cắm nhầm |
+| 26 | **Khay thẻ đã lưu**: Đăng xuất. Ở khay **Thẻ đã lưu** bên phải có thẻ "HV001 – Lê Văn An" (tự lưu khi phát hành / cấp lại trên JCIDE). Bấm **Cắm thẻ** → nhập PIN `1357` | Vào màn Thông tin của HV001 dù JCIDE đã Run sang thẻ khác. Bấm **Rút thẻ** ở khay để rút | Khay đa thẻ là thẻ **mô phỏng bằng phần mềm** (cùng bộ lệnh APDU với applet) để demo nhiều thẻ khi JCIDE chỉ có một thẻ và mất thẻ mỗi lần Run. Đây là chế độ demo, nêu ở phần Hạn chế |
+| 27 | **Nạp tiền QR**: cắm thẻ HV001 từ khay, đăng nhập `1357`, bấm **Nạp tiền** → **Quét mã QR (Tự động)** → nhập PIN `1357` → số tiền 200 → **Tạo mã QR** → **Mở QR trên trình duyệt** → **Xác nhận thanh toán** | Hộp thoại báo "Thanh toán QR thành công", số dư tăng 200 | Hai cách nạp tiền: hội viên tự nạp qua QR (mô phỏng cổng thanh toán, không cần nhân viên), hoặc nạp tiền mặt tại quầy (cần Admin + PIN Admin). Nút VNPay Sandbox dùng cổng thử nghiệm thật của VNPay, kết quả xác thực bằng chữ ký HMAC-SHA512 |
+| 28 | (Nói, không cần chờ) | | **Quên mật khẩu**: màn Đăng nhập Admin → Quên mật khẩu, nhập mã khôi phục. **Quên PIN Admin**: màn Đổi PIN Admin → Quên PIN Admin, cũng bằng mã khôi phục. Admin không thao tác 5 phút thì tự đăng xuất. Màn Nhập PIN có nút **Quay lại** để rút thẻ cắm nhầm |
 
 ## Kiểm thử tự động (chạy trước buổi demo để chắc chắn)
 
-Mỗi lệnh cần thẻ trắng (bấm Run lại trong JCIDE trước khi chạy). Chạy từ thư mục `gym-card`, build `desktop` trước:
+AppletTest và ScenarioTest cần thẻ trắng (bấm Run lại trong JCIDE trước khi chạy). Chạy từ thư mục `gym-card`, build `desktop` trước:
 
 ```
 java tools/AppletTest.java
@@ -62,8 +64,15 @@ java tools/AppletTest.java
 117 phép thử cho 16 lệnh APDU của applet (gồm nạp tiền đòi PIN Admin, đổi PIN Admin).
 
 ```
-java -cp "desktop/target/classes;%USERPROFILE%/.m2/repository/org/xerial/sqlite-jdbc/3.46.1.0/sqlite-jdbc-3.46.1.0.jar;%USERPROFILE%/.m2/repository/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar" tools/ScenarioTest.java
+java -cp "desktop/target/classes;%USERPROFILE%/.m2/repository/org/xerial/sqlite-jdbc/3.46.1.0/sqlite-jdbc-3.46.1.0.jar;%USERPROFILE%/.m2/repository/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar;%USERPROFILE%/.m2/repository/com/formdev/flatlaf/3.5.1/flatlaf-3.5.1.jar" tools/ScenarioTest.java
 ```
 Lượt 1, 69 phép thử: cả kịch bản trên qua các lớp dịch vụ, PIN Admin chung (chặn sai trước khi gửi xuống thẻ), đổi PIN Admin và cập nhật thẻ cũ, đối chiếu số dư, check-in / check-out không PIN, quên check-out, thẻ giả, giao dịch gửi lại, nhật ký, thống kê, gói tập, đổi mật khẩu Admin, báo mất thẻ.
 
 Lượt 2: bấm Run lại trong JCIDE (thẻ trắng mới), chạy lại đúng lệnh trên kèm tham số `reissue` ở cuối. 9 phép thử: cấp lại thẻ và chuyển số dư.
+
+```
+java -cp "''' + CP + '''" tools/VirtualCardTest.java
+```
+23 phép thử, không cần JCIDE: khay đa thẻ ảo (phát hành, cắm lại thẻ cũ, khóa / mở khóa PIN, check-in / check-out, báo mất), nạp tiền QR sandbox, chữ ký VNPay.
+
+DbCheck (30 phép thử lớp CSDL, không cần thẻ) và lệnh chạy trên MySQL: xem README.

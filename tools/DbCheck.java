@@ -29,7 +29,7 @@ public class DbCheck {
             if (!a[0].contains("test")) throw new IllegalArgumentException("Tên CSDL MySQL phải chứa \"test\"");
             try (var c = DriverManager.getConnection(a[0], a[1], a.length > 2 ? a[2] : "");
                  Statement st = c.createStatement()) {
-                for (String t : new String[]{"logs", "checkins", "lost_cards", "transactions", "admins", "admin_pins", "packages", "members"})
+                for (String t : new String[]{"logs", "checkins", "lost_cards", "transactions", "admins", "admin_pins", "packages", "virtual_cards", "members"})
                     st.execute("DROP TABLE IF EXISTS " + t);
             }
             db = new Database(a[0], a[1], a.length > 2 ? a[2] : "");
