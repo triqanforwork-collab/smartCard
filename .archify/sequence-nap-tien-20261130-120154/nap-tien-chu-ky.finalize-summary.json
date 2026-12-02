@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\candidate.json",
+    "sha256": "62b772ce91c06c4e0cc0a947b05d842153eeac4fed77461d8c7875ba1802fe63",
+    "bytes": 7192
+  },
+  "artifact": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\nap-tien-chu-ky.html",
+    "sha256": "1a195e13403f267716720e008098c0f29006c1af49f973003105e304f189aa56",
+    "bytes": 943954
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "sequence",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar",
+          "ru"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\nap-tien-chu-ky.finalize.json",
+    "summaryReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\nap-tien-chu-ky.finalize-summary.json",
+    "browserCheckReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\nap-tien-chu-ky.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34",
+    "count": 8
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-30T05:02:22.942Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6617,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

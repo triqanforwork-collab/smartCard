@@ -1,0 +1,586 @@
+{
+  "schema_version": 1,
+  "diagram_type": "erd",
+  "meta": {
+    "title": "Cơ sở dữ liệu phòng gym",
+    "locale": "vi",
+    "output": ".archify/erd-csdl-20261130-120154/csdl.html",
+    "quality_profile": "standard",
+    "repository": {
+      "url": "https://github.com/triqanforwork-collab/smartCard.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34"
+    }
+  },
+  "layout": {
+    "mode": "grid",
+    "gapX": 80,
+    "gapY": 36
+  },
+  "entities": [
+    {
+      "id": "members",
+      "label": "members",
+      "tag": "Hội viên & thẻ",
+      "row": 0,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "ma_hv",
+          "type": "VARCHAR(20)",
+          "key": "pk"
+        },
+        {
+          "name": "ho_ten",
+          "type": "TEXT"
+        },
+        {
+          "name": "ngay_sinh",
+          "type": "TEXT"
+        },
+        {
+          "name": "sdt",
+          "type": "TEXT"
+        },
+        {
+          "name": "goi_tap",
+          "type": "TEXT"
+        },
+        {
+          "name": "han_goi",
+          "type": "TEXT"
+        },
+        {
+          "name": "public_key",
+          "type": "BLOB (khóa công khai RSA)"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "the_so",
+          "type": "INTEGER"
+        },
+        {
+          "name": "trang_thai",
+          "type": "VARCHAR(30)"
+        },
+        {
+          "name": "pin_admin_ver",
+          "type": "INTEGER"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 103,
+          "end_line": 111,
+          "label": "CREATE TABLE members"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 188,
+          "end_line": 192,
+          "label": "cột thêm sau"
+        }
+      ]
+    },
+    {
+      "id": "lost_cards",
+      "label": "lost_cards",
+      "tag": "Hội viên & thẻ",
+      "row": 1,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "INTEGER tự tăng",
+          "key": "pk"
+        },
+        {
+          "name": "ma_hv",
+          "type": "VARCHAR(20)",
+          "key": "fk",
+          "references": "members.ma_hv"
+        },
+        {
+          "name": "the_so",
+          "type": "INTEGER"
+        },
+        {
+          "name": "public_key",
+          "type": "BLOB"
+        },
+        {
+          "name": "thoi_gian",
+          "type": "TEXT"
+        },
+        {
+          "name": "ly_do",
+          "type": "VARCHAR(30)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 140,
+          "end_line": 146,
+          "label": "CREATE TABLE lost_cards"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 195,
+          "end_line": 195,
+          "label": "cột thêm sau"
+        }
+      ]
+    },
+    {
+      "id": "virtual_cards",
+      "label": "virtual_cards",
+      "tag": "Hội viên & thẻ",
+      "row": 2,
+      "col": 0,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "VARCHAR(36)",
+          "key": "pk"
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR(100)"
+        },
+        {
+          "name": "ma_hv",
+          "type": "VARCHAR(20)"
+        },
+        {
+          "name": "state",
+          "type": "INTEGER"
+        },
+        {
+          "name": "pin_tries",
+          "type": "INTEGER"
+        },
+        {
+          "name": "admin_tries",
+          "type": "INTEGER"
+        },
+        {
+          "name": "user_pin",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "admin_pin",
+          "type": "VARCHAR(16)"
+        },
+        {
+          "name": "info_bytes",
+          "type": "BLOB"
+        },
+        {
+          "name": "photo_bytes",
+          "type": "BLOB"
+        },
+        {
+          "name": "balance",
+          "type": "BIGINT"
+        },
+        {
+          "name": "tx_count",
+          "type": "BIGINT"
+        },
+        {
+          "name": "rsa_pub",
+          "type": "BLOB"
+        },
+        {
+          "name": "rsa_priv",
+          "type": "BLOB"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 171,
+          "end_line": 186,
+          "label": "CREATE TABLE virtual_cards"
+        }
+      ]
+    },
+    {
+      "id": "transactions",
+      "label": "transactions",
+      "tag": "Giao dịch & lượt tập",
+      "row": 0,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "INTEGER tự tăng",
+          "key": "pk"
+        },
+        {
+          "name": "ma_hv",
+          "type": "VARCHAR(20)",
+          "key": "fk",
+          "references": "members.ma_hv"
+        },
+        {
+          "name": "loai",
+          "type": "TEXT"
+        },
+        {
+          "name": "so_tien",
+          "type": "INTEGER"
+        },
+        {
+          "name": "so_du_sau",
+          "type": "INTEGER"
+        },
+        {
+          "name": "so_giao_dich",
+          "type": "INTEGER"
+        },
+        {
+          "name": "noi_dung",
+          "type": "TEXT"
+        },
+        {
+          "name": "nonce",
+          "type": "BLOB (16 byte)"
+        },
+        {
+          "name": "chu_ky",
+          "type": "BLOB (chữ ký RSA)"
+        },
+        {
+          "name": "hop_le",
+          "type": "INTEGER"
+        },
+        {
+          "name": "thoi_gian",
+          "type": "TEXT"
+        },
+        {
+          "name": "the_so",
+          "type": "INTEGER"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 119,
+          "end_line": 131,
+          "label": "CREATE TABLE transactions"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 190,
+          "end_line": 190,
+          "label": "cột thêm sau"
+        }
+      ]
+    },
+    {
+      "id": "checkins",
+      "label": "checkins",
+      "tag": "Giao dịch & lượt tập",
+      "row": 1,
+      "col": 1,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "INTEGER tự tăng",
+          "key": "pk"
+        },
+        {
+          "name": "ma_hv",
+          "type": "VARCHAR(20)",
+          "key": "fk",
+          "references": "members.ma_hv"
+        },
+        {
+          "name": "the_so",
+          "type": "INTEGER"
+        },
+        {
+          "name": "thoi_gian",
+          "type": "TEXT (giờ vào)"
+        },
+        {
+          "name": "ra_luc",
+          "type": "VARCHAR(20) (giờ ra)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 148,
+          "end_line": 153,
+          "label": "CREATE TABLE checkins"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 197,
+          "end_line": 199,
+          "label": "cột thêm sau"
+        }
+      ]
+    },
+    {
+      "id": "packages",
+      "label": "packages",
+      "tag": "Cấu hình & quản trị",
+      "row": 0,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "INTEGER tự tăng",
+          "key": "pk"
+        },
+        {
+          "name": "ten",
+          "type": "TEXT"
+        },
+        {
+          "name": "so_thang",
+          "type": "INTEGER"
+        },
+        {
+          "name": "gia",
+          "type": "INTEGER (nghìn đồng)"
+        },
+        {
+          "name": "dang_ban",
+          "type": "INTEGER"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 113,
+          "end_line": 117,
+          "label": "CREATE TABLE packages"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 191,
+          "end_line": 191,
+          "label": "cột thêm sau"
+        }
+      ]
+    },
+    {
+      "id": "admins",
+      "label": "admins",
+      "tag": "Cấu hình & quản trị",
+      "row": 1,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "username",
+          "type": "VARCHAR(50)",
+          "key": "pk"
+        },
+        {
+          "name": "salt",
+          "type": "BLOB"
+        },
+        {
+          "name": "hash",
+          "type": "BLOB (PBKDF2)"
+        },
+        {
+          "name": "iterations",
+          "type": "INTEGER"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        },
+        {
+          "name": "rec_salt",
+          "type": "BLOB"
+        },
+        {
+          "name": "rec_hash",
+          "type": "BLOB (mã khôi phục)"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 133,
+          "end_line": 138,
+          "label": "CREATE TABLE admins"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 193,
+          "end_line": 194,
+          "label": "cột thêm sau"
+        }
+      ]
+    },
+    {
+      "id": "admin_pins",
+      "label": "admin_pins",
+      "tag": "Cấu hình & quản trị",
+      "row": 2,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "ver",
+          "type": "INTEGER",
+          "key": "pk"
+        },
+        {
+          "name": "salt",
+          "type": "BLOB"
+        },
+        {
+          "name": "hash",
+          "type": "BLOB (PBKDF2)"
+        },
+        {
+          "name": "iterations",
+          "type": "INTEGER"
+        },
+        {
+          "name": "created_at",
+          "type": "TEXT"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 164,
+          "end_line": 169,
+          "label": "CREATE TABLE admin_pins"
+        }
+      ]
+    },
+    {
+      "id": "logs",
+      "label": "logs",
+      "tag": "Cấu hình & quản trị",
+      "row": 3,
+      "col": 2,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "INTEGER tự tăng",
+          "key": "pk"
+        },
+        {
+          "name": "thoi_gian",
+          "type": "TEXT"
+        },
+        {
+          "name": "admin",
+          "type": "TEXT"
+        },
+        {
+          "name": "ma_hv",
+          "type": "TEXT"
+        },
+        {
+          "name": "hanh_dong",
+          "type": "TEXT"
+        },
+        {
+          "name": "chi_tiet",
+          "type": "TEXT"
+        },
+        {
+          "name": "canh_bao",
+          "type": "INTEGER"
+        }
+      ],
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 155,
+          "end_line": 162,
+          "label": "CREATE TABLE logs"
+        }
+      ]
+    }
+  ],
+  "relationships": [
+    {
+      "id": "tx_member",
+      "from": "transactions",
+      "to": "members",
+      "label": "giao dịch của",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "ci_member",
+      "from": "checkins",
+      "to": "members",
+      "label": "lượt tập của",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "lost_member",
+      "from": "lost_cards",
+      "to": "members",
+      "label": "thẻ cũ của",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one"
+    },
+    {
+      "id": "vc_member",
+      "from": "virtual_cards",
+      "to": "members",
+      "label": "bản sao thẻ (không FK)",
+      "fromCardinality": "many",
+      "fromOptional": true,
+      "toCardinality": "one",
+      "toOptional": true,
+      "identifying": false
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Không lưu bí mật của thẻ JCIDE",
+      "items": [
+        "members chỉ giữ khóa công khai RSA để nhận ra thẻ thật",
+        "Mật khẩu Admin, PIN Admin chung, mã khôi phục lưu dạng băm PBKDF2 có salt",
+        "virtual_cards (chế độ demo) lưu PIN và khóa dạng rõ: hạn chế của đề tài"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Đối chiếu số dư",
+      "items": [
+        "transactions lưu nonce, chữ ký và số dư sau mỗi giao dịch đã kiểm tra",
+        "the_so cho biết giao dịch thuộc thẻ thứ mấy của hội viên"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Liên kết logic",
+      "items": [
+        "logs.ma_hv và virtual_cards.ma_hv không có khóa ngoại",
+        "members.goi_tap lưu tên gói, không trỏ tới packages"
+      ]
+    }
+  ]
+}

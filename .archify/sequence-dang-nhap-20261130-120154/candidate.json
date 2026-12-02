@@ -1,0 +1,341 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Đăng nhập bằng PIN và phát hiện thẻ giả",
+    "locale": "vi",
+    "output": ".archify/sequence-dang-nhap-20261130-120154/dang-nhap-the-gia.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/triqanforwork-collab/smartCard.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34"
+    }
+  },
+  "participants": [
+    {
+      "id": "member",
+      "type": "external",
+      "label": "Hội viên",
+      "sublabel": "cắm thẻ, nhập PIN"
+    },
+    {
+      "id": "pin",
+      "type": "frontend",
+      "label": "Màn Nhập PIN",
+      "sublabel": "PinForm",
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/screens/PinForm.java",
+          "line": 38,
+          "end_line": 62,
+          "label": "nút Xác nhận"
+        }
+      ]
+    },
+    {
+      "id": "ms",
+      "type": "backend",
+      "label": "MemberService",
+      "sublabel": "login()",
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/MemberService.java",
+          "line": 55,
+          "end_line": 92,
+          "label": "login"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/MemberService.java",
+          "line": 317,
+          "end_line": 327,
+          "label": "verify SHA1withRSA"
+        }
+      ]
+    },
+    {
+      "id": "cs",
+      "type": "backend",
+      "label": "CardService",
+      "sublabel": "gửi APDU",
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/CardService.java",
+          "line": 169,
+          "end_line": 290,
+          "label": "verifyPin, getInfo, auth"
+        }
+      ]
+    },
+    {
+      "id": "card",
+      "type": "security",
+      "label": "Thẻ (GymApplet)",
+      "sublabel": "chip Java Card",
+      "sources": [
+        {
+          "path": "applet/src/gym/GymApplet.java",
+          "line": 248,
+          "end_line": 256,
+          "label": "VERIFY_PIN"
+        },
+        {
+          "path": "applet/src/gym/GymApplet.java",
+          "line": 542,
+          "end_line": 564,
+          "label": "AUTH ký nonce"
+        }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "CSDL",
+      "sublabel": "khóa công khai, thẻ mất",
+      "sources": [
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 530,
+          "end_line": 545,
+          "label": "publicKey"
+        },
+        {
+          "path": "desktop/src/main/java/gym/desktop/Database.java",
+          "line": 574,
+          "end_line": 586,
+          "label": "isLostCard"
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 322,
+      "label": "1. Nhập PIN"
+    },
+    {
+      "from": 330,
+      "to": 415,
+      "label": "2. Đọc thông tin"
+    },
+    {
+      "from": 425,
+      "to": 572,
+      "label": "3. Tra CSDL"
+    },
+    {
+      "from": 582,
+      "to": 772,
+      "label": "4. Kiểm tra thẻ thật"
+    },
+    {
+      "from": 782,
+      "to": 845,
+      "label": "5. Kết quả"
+    }
+  ],
+  "messages": [
+    {
+      "id": "enter-pin",
+      "from": "member",
+      "to": "pin",
+      "y": 160,
+      "label": "nhập PIN"
+    },
+    {
+      "id": "call-login",
+      "from": "pin",
+      "to": "ms",
+      "y": 190,
+      "label": "login(PIN)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "verify-pin",
+      "from": "ms",
+      "to": "cs",
+      "y": 220,
+      "label": "verifyPin"
+    },
+    {
+      "id": "apdu-verify",
+      "from": "cs",
+      "to": "card",
+      "y": 250,
+      "label": "VERIFY_PIN (B0 20)",
+      "variant": "security",
+      "note": "sai: 63Cx (còn x lần); sai 3 lần: 6983, thẻ khóa"
+    },
+    {
+      "id": "pin-ok",
+      "from": "card",
+      "to": "cs",
+      "y": 308,
+      "label": "9000, mở khóa K vào RAM",
+      "variant": "return"
+    },
+    {
+      "id": "get-info",
+      "from": "cs",
+      "to": "card",
+      "y": 340,
+      "label": "GET_INFO (B0 30)"
+    },
+    {
+      "id": "info",
+      "from": "card",
+      "to": "cs",
+      "y": 372,
+      "label": "thông tin (giải mã AES)",
+      "variant": "return"
+    },
+    {
+      "id": "info-ms",
+      "from": "cs",
+      "to": "ms",
+      "y": 402,
+      "label": "MemberInfo",
+      "variant": "return"
+    },
+    {
+      "id": "get-key",
+      "from": "ms",
+      "to": "db",
+      "y": 436,
+      "label": "khóa công khai của mã HV"
+    },
+    {
+      "id": "key",
+      "from": "db",
+      "to": "ms",
+      "y": 468,
+      "label": "khóa công khai RSA",
+      "variant": "return"
+    },
+    {
+      "id": "lost-check",
+      "from": "ms",
+      "to": "db",
+      "y": 500,
+      "label": "thẻ đã bị vô hiệu?",
+      "note": "khóa nằm trong lost_cards: từ chối, ngắt thẻ"
+    },
+    {
+      "id": "not-lost",
+      "from": "db",
+      "to": "ms",
+      "y": 560,
+      "label": "chưa",
+      "variant": "return"
+    },
+    {
+      "id": "auth",
+      "from": "ms",
+      "to": "cs",
+      "y": 594,
+      "label": "auth(nonce 16 byte ngẫu nhiên)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "apdu-auth",
+      "from": "cs",
+      "to": "card",
+      "y": 626,
+      "label": "AUTH (B0 51) + nonce",
+      "variant": "security"
+    },
+    {
+      "id": "sig",
+      "from": "card",
+      "to": "cs",
+      "y": 658,
+      "label": "chữ ký RSA của [51 | nonce]",
+      "variant": "return"
+    },
+    {
+      "id": "sig-ms",
+      "from": "cs",
+      "to": "ms",
+      "y": 690,
+      "label": "chữ ký",
+      "variant": "return",
+      "note": "MemberService kiểm tra SHA1withRSA bằng khóa trong CSDL; sai: thẻ giả"
+    },
+    {
+      "id": "log-fake",
+      "from": "ms",
+      "to": "db",
+      "y": 760,
+      "label": "nhật ký \"Phát hiện thẻ giả\"",
+      "variant": "dashed"
+    },
+    {
+      "id": "result",
+      "from": "ms",
+      "to": "pin",
+      "y": 795,
+      "label": "MemberInfo hoặc lỗi thẻ giả",
+      "variant": "return"
+    },
+    {
+      "id": "show",
+      "from": "pin",
+      "to": "member",
+      "y": 828,
+      "label": "màn Thông tin / về Kết nối",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "pin",
+      "from": 185,
+      "to": 834,
+      "type": "frontend"
+    },
+    {
+      "participant": "ms",
+      "from": 190,
+      "to": 801,
+      "type": "backend"
+    },
+    {
+      "participant": "cs",
+      "from": 215,
+      "to": 696,
+      "type": "backend"
+    },
+    {
+      "participant": "card",
+      "from": 245,
+      "to": 664,
+      "type": "security"
+    },
+    {
+      "participant": "db",
+      "from": 431,
+      "to": 766,
+      "type": "database"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "rose",
+      "title": "Vì sao thẻ giả bị lộ",
+      "items": [
+        "Thẻ giả chép được thông tin nhưng không có khóa riêng RSA",
+        "Nonce mới mỗi lần nên không phát lại chữ ký cũ được"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "PIN do thẻ kiểm tra",
+      "items": [
+        "Máy tính không biết PIN; thẻ tự đếm lượt sai",
+        "PIN đúng mới mở được khóa AES K để đọc dữ liệu"
+      ]
+    }
+  ]
+}

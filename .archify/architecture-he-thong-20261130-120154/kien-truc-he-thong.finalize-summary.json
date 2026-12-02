@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "architecture",
+  "quality": "showcase",
+  "specification": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\candidate.json",
+    "sha256": "8100cb443e92e0898f1c97db93c79fb340971799e4d8fc5cf890e5330e393305",
+    "bytes": 6455
+  },
+  "artifact": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\kien-truc-he-thong.html",
+    "sha256": "1f3bd5c613614a46b6d1d021772b34110029e0076d19a84cce4cb692a9d5f909",
+    "bytes": 962738
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "architecture",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar",
+          "ru"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\kien-truc-he-thong.finalize.json",
+    "summaryReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\kien-truc-he-thong.finalize-summary.json",
+    "browserCheckReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\kien-truc-he-thong.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34",
+    "count": 13
+  },
+  "codeAnalysisOffer": {
+    "action": "offer-code-analysis",
+    "reason": "Archify’s built-in Architecture Diagnosis adds component findings, a radial star map, and a rotatable 3D view of repository dependencies.",
+    "instruction": "Use the referenced pitch once per repository and wait for consent before starting.",
+    "dependencies": "installed",
+    "diagramButton": true,
+    "quality": "showcase",
+    "start": {
+      "argv": [
+        "C:\\Program Files\\nodejs\\node.exe",
+        "C:\\Users\\ADMIN\\.claude\\skills\\archify\\bin\\archify.mjs",
+        "start",
+        "E:\\KMA\\mon_cuoi\\smartCard\\gym-card",
+        "--ir",
+        "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\candidate.json",
+        "--quality",
+        "showcase"
+      ]
+    },
+    "reference": "references/delivery-contract.md#architecture-diagnosis-offer"
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-30T05:02:22.942Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 24781,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

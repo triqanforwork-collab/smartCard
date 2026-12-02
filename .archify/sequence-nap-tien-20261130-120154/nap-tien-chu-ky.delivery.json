@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "5b861e1d-ef1b-4955-acd8-967cb1be40b1",
+  "status": "current",
+  "command": "deliver",
+  "type": "sequence",
+  "input": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\candidate.json",
+  "output": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-nap-tien-20261130-120154\\nap-tien-chu-ky.html",
+  "specification": {
+    "sha256": "62b772ce91c06c4e0cc0a947b05d842153eeac4fed77461d8c7875ba1802fe63",
+    "bytes": 7192
+  },
+  "artifact": {
+    "sha256": "1a195e13403f267716720e008098c0f29006c1af49f973003105e304f189aa56",
+    "bytes": 943954
+  }
+}

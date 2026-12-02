@@ -1,0 +1,82 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "sequence",
+  "quality": "showcase",
+  "specification": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-dang-nhap-20261130-120154\\candidate.json",
+    "sha256": "f5f4764be8ac1f9765937139b27d4499f58a990b915bbc1c5af2ed5d09215b6b",
+    "bytes": 7766
+  },
+  "artifact": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-dang-nhap-20261130-120154\\dang-nhap-the-gia.html",
+    "sha256": "1d248f51a7d9b5e5ab8be64490046dd90a9ae86390784503f726d888139f133f",
+    "bytes": 947832
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "sequence",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar",
+          "ru"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-dang-nhap-20261130-120154\\dang-nhap-the-gia.finalize.json",
+    "summaryReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-dang-nhap-20261130-120154\\dang-nhap-the-gia.finalize-summary.json",
+    "browserCheckReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\sequence-dang-nhap-20261130-120154\\dang-nhap-the-gia.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34",
+    "count": 8
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-30T05:02:22.942Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6629,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  }
+}

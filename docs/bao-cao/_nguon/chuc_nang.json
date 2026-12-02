@@ -1,0 +1,354 @@
+[
+[
+"F01",
+"Thẻ",
+"Phát hành thẻ mới",
+"Ghi thông tin, ảnh lên thẻ trắng; thẻ sinh khóa AES và cặp khóa RSA; lưu hội viên + khóa công khai vào CSDL",
+"Admin",
+"Đăng nhập Admin + PIN Admin chung"
+],
+[
+"F02",
+"Thẻ",
+"Nhận biết thẻ khi kết nối",
+"Thẻ trắng thì sang Khởi tạo (cần Admin), thẻ đã phát hành thì sang Nhập PIN",
+"Hệ thống",
+"–"
+],
+[
+"F03",
+"Thẻ",
+"Ảnh hội viên mã hóa trên thẻ",
+"Ảnh tự nén dưới 10 KB, ghi từng đoạn 240 byte mã hóa AES",
+"Admin, Hội viên",
+"PIN hội viên"
+],
+[
+"F04",
+"Thẻ",
+"Báo mất thẻ",
+"Vô hiệu thẻ đang dùng (lưu khóa công khai vào danh sách thẻ mất), trạng thái Đã báo mất",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F05",
+"Thẻ",
+"Đổi thẻ hỏng / khóa PIN Admin",
+"Như báo mất nhưng trạng thái Thẻ hỏng; sau đó cấp thẻ mới",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F06",
+"Thẻ",
+"Cấp lại thẻ, chuyển số dư",
+"Khởi tạo thẻ trắng với thông tin cũ, thay khóa công khai, nạp số dư CSDL ghi nhận cho thẻ cũ bằng giao dịch có chữ ký",
+"Admin",
+"Đăng nhập Admin + PIN Admin chung + thẻ trắng"
+],
+[
+"F07",
+"Thẻ",
+"Khay thẻ đã lưu (đa thẻ ảo)",
+"Thẻ phát hành trên JCIDE được tự lưu thành thẻ ảo; cắm / rút thẻ để dùng lại thẻ cũ; chế độ mô phỏng bằng phần mềm (xem Hạn chế)",
+"Admin, Hội viên",
+"PIN hội viên khi đăng nhập"
+],
+[
+"F08",
+"Hội viên",
+"Đăng nhập bằng PIN",
+"Nhập PIN, kiểm tra thẻ chưa bị vô hiệu và là thẻ thật, đối chiếu số dư",
+"Hội viên",
+"PIN hội viên"
+],
+[
+"F09",
+"Hội viên",
+"Xem thông tin hội viên",
+"Đọc thông tin, ảnh, số dư từ thẻ mỗi lần mở màn",
+"Hội viên",
+"PIN hội viên"
+],
+[
+"F10",
+"Hội viên",
+"Sửa thông tin",
+"Sửa họ tên, ngày sinh, SĐT, ảnh; ghi lên thẻ và cập nhật CSDL",
+"Hội viên",
+"PIN hội viên"
+],
+[
+"F11",
+"Hội viên",
+"Đổi PIN",
+"Thẻ bọc lại khóa AES theo PIN mới, dữ liệu giữ nguyên",
+"Hội viên",
+"PIN cũ"
+],
+[
+"F12",
+"Hội viên",
+"Mở khóa thẻ",
+"Thẻ bị khóa do sai PIN 3 lần; PIN hội viên giữ nguyên",
+"Admin",
+"Đăng nhập Admin + PIN Admin"
+],
+[
+"F13",
+"Hội viên",
+"Đặt lại PIN khi quên",
+"Thẻ mở khóa AES bằng PIN Admin rồi bọc lại theo PIN mới",
+"Admin",
+"Đăng nhập Admin + PIN Admin"
+],
+[
+"F14",
+"Hội viên",
+"Nút Quay lại ở màn Nhập PIN",
+"Ngắt thẻ, về màn Kết nối khi cắm nhầm thẻ",
+"Hội viên",
+"–"
+],
+[
+"F15",
+"Hội viên",
+"Mã hội viên tự sinh",
+"Phát hành thẻ mới thì phần mềm tự cấp mã HV + số thứ tự 3 chữ số (HV001, HV002...), ẩn ô nhập mã; cấp lại thẻ giữ mã cũ",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F16",
+"Ví",
+"Xem số dư",
+"Số dư và số thứ tự giao dịch lưu mã hóa AES trên thẻ",
+"Hội viên",
+"PIN hội viên"
+],
+[
+"F17",
+"Ví",
+"Nạp tiền mặt tại quầy",
+"Admin thu tiền mặt, thẻ cộng số dư và ký RSA, máy tính kiểm tra chữ ký rồi mới ghi CSDL",
+"Admin",
+"Đăng nhập Admin + PIN Admin + PIN hội viên"
+],
+[
+"F18",
+"Ví",
+"Nạp tiền bằng QR (sandbox)",
+"Hội viên tự nạp: nhập PIN, tạo mã QR, quét bằng điện thoại và xác nhận trên trang thanh toán mô phỏng; phần mềm tự nạp tiền và gia hạn gói",
+"Hội viên",
+"PIN hội viên + xác nhận trên trang QR; thẻ ký RSA"
+],
+[
+"F19",
+"Ví",
+"Nạp tiền qua VNPay Sandbox",
+"Mở cổng thử nghiệm VNPay, thanh toán bằng thẻ test NCB; kết quả trả về kiểm tra chữ ký HMAC-SHA512 rồi mới nạp tiền",
+"Hội viên",
+"PIN hội viên + chữ ký HMAC-SHA512 của VNPay"
+],
+[
+"F20",
+"Ví",
+"Gia hạn gói bằng số dư",
+"Trừ tiền trên thẻ (ký RSA), cộng hạn gói, ghi lên thẻ và CSDL",
+"Hội viên",
+"PIN hội viên"
+],
+[
+"F21",
+"Ví",
+"Lịch sử giao dịch",
+"Giao dịch của một hội viên (từ màn Thông tin) hoặc của tất cả (Admin)",
+"Hội viên, Admin",
+"PIN hội viên / Đăng nhập Admin"
+],
+[
+"F22",
+"Check in/out",
+"Check-in / check-out (quẹt thẻ)",
+"Quầy tự động, không PIN: đang ở ngoài thì quẹt là check-in (gói còn hạn), đang trong phòng thì quẹt là check-out (hiện thời gian tập); nhắc gia hạn khi còn ≤ 7 ngày",
+"Hội viên",
+"Chỉ quẹt thẻ: chữ ký RSA của thẻ"
+],
+[
+"F23",
+"Check in/out",
+"Chống mượn thẻ, quên check-out",
+"Người đang trong phòng thì thẻ không check-in thêm được (đưa thẻ cho người khác quẹt chỉ là check-out); quẹt 2 lần trong 1 phút bỏ qua lần sau; vào quá 6 giờ hoặc sang ngày mà chưa check-out thì tự đóng",
+"Hệ thống",
+"–"
+],
+[
+"F24",
+"Admin",
+"Tạo tài khoản Admin đầu tiên",
+"Tạo tài khoản kèm PIN Admin chung, hiện mã khôi phục một lần",
+"Admin",
+"–"
+],
+[
+"F25",
+"Admin",
+"Đăng nhập / đăng xuất Admin",
+"Mở các chức năng quản trị trên phần mềm",
+"Admin",
+"Tên đăng nhập + mật khẩu"
+],
+[
+"F26",
+"Admin",
+"Tự đăng xuất Admin sau 5 phút",
+"Không thao tác 5 phút thì đăng xuất, về màn Kết nối",
+"Hệ thống",
+"–"
+],
+[
+"F27",
+"Admin",
+"Đổi mật khẩu Admin",
+"Kiểm tra mật khẩu cũ, lưu bản băm mới với salt mới",
+"Admin",
+"Mật khẩu cũ"
+],
+[
+"F28",
+"Admin",
+"Quên mật khẩu (mã khôi phục)",
+"Nhập mã khôi phục để đặt mật khẩu mới; cấp mã mới, mã cũ hết hiệu lực",
+"Admin",
+"Mã khôi phục"
+],
+[
+"F29",
+"Admin",
+"Đặt / đổi PIN Admin chung",
+"Mỗi lần đổi là một phiên bản; thẻ cũ được cập nhật khi Admin thao tác",
+"Admin",
+"Đăng nhập Admin + PIN Admin hiện tại"
+],
+[
+"F30",
+"Admin",
+"Quên PIN Admin (mã khôi phục)",
+"Đặt PIN Admin mới bằng mã khôi phục; thẻ cũ không nhớ PIN cũ thì đổi thẻ",
+"Admin",
+"Mã khôi phục"
+],
+[
+"F31",
+"Admin",
+"Thống kê màn Quản trị",
+"Hội viên (còn hạn / hết hạn / chưa có gói), thẻ chờ cấp lại, tiền nạp, check-in, số người đang trong phòng, cảnh báo, sắp hết hạn",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F32",
+"Admin",
+"Danh sách hội viên, tìm kiếm",
+"Tra cứu theo mã, tên, SĐT; xem trạng thái thẻ, số lần cấp thẻ, lượt tập",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F33",
+"Admin",
+"Quản lý gói tập",
+"Thêm gói, sửa giá / số tháng, ngừng / mở bán",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F34",
+"Admin",
+"Nhật ký hoạt động",
+"Ghi mọi thao tác kèm Admin; lọc riêng cảnh báo bảo mật",
+"Admin",
+"Đăng nhập Admin"
+],
+[
+"F35",
+"Bảo mật",
+"Mã hóa AES dữ liệu trên thẻ",
+"Khóa K ngẫu nhiên, bọc bằng khóa sinh từ SHA-256(salt + PIN); thông tin, ảnh, ví đều mã hóa",
+"Hệ thống",
+"–"
+],
+[
+"F36",
+"Bảo mật",
+"Khóa thẻ khi sai PIN 3 lần",
+"OwnerPIN 3 lần thử; trả 63Cx, 6983",
+"Hệ thống",
+"–"
+],
+[
+"F37",
+"Bảo mật",
+"Phát hiện thẻ giả",
+"Thẻ ký nonce ngẫu nhiên, máy tính kiểm tra bằng khóa công khai đã lưu",
+"Hệ thống",
+"–"
+],
+[
+"F38",
+"Bảo mật",
+"Chữ ký RSA mỗi giao dịch, chống gửi lại",
+"Kiểm tra chữ ký, số tiền, nonce; số thứ tự giao dịch phải tăng",
+"Hệ thống",
+"–"
+],
+[
+"F39",
+"Bảo mật",
+"Đối chiếu số dư thẻ với CSDL",
+"Lệch số dư hoặc số giao dịch thì cảnh báo và ghi nhật ký",
+"Hệ thống",
+"–"
+],
+[
+"F40",
+"Bảo mật",
+"Kiểm tra PIN Admin trước khi gửi xuống thẻ",
+"Sai thì chặn, thẻ không mất lượt thử; thẻ còn PIN cũ thì hỏi PIN cũ và cập nhật",
+"Hệ thống",
+"–"
+],
+[
+"F41",
+"Bảo mật",
+"Băm PBKDF2 mật khẩu, PIN Admin, mã khôi phục",
+"PBKDF2-HMAC-SHA256, salt 16 byte, 100 000 vòng; không lưu bản gốc",
+"Hệ thống",
+"–"
+],
+[
+"F42",
+"CSDL",
+"Chọn CSDL SQLite hoặc MySQL",
+"Có desktop/db.properties thì dùng MySQL, không thì SQLite gym.db",
+"Hệ thống",
+"–"
+],
+[
+"F43",
+"CSDL",
+"MySQL bằng Docker",
+"docker compose up -d: MySQL 8.4 (cổng 3307) và phpMyAdmin (cổng 8088) thay cho cài MySQL Server",
+"Hệ thống",
+"–"
+],
+[
+"F44",
+"CSDL",
+"Tự nâng cấp CSDL cũ",
+"Mở CSDL tạo từ bản cũ thì tự thêm bảng, cột mới; dữ liệu giữ nguyên",
+"Hệ thống",
+"–"
+]
+]

@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "627e7c98-7ed7-448f-a9db-2bc9d6a37470",
+  "status": "current",
+  "command": "deliver",
+  "type": "lifecycle",
+  "input": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\lifecycle-the-20261130-120154\\candidate.json",
+  "output": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\lifecycle-the-20261130-120154\\vong-doi-the.html",
+  "specification": {
+    "sha256": "b0fd42e19db8d17ff5bb56862d60e2066169003b335195304c75e433f89d0cc2",
+    "bytes": 5006
+  },
+  "artifact": {
+    "sha256": "c35912abdb38415c8e58cc246e0276970a35b84ab0d85ff53acb04b1785df622",
+    "bytes": 945465
+  }
+}

@@ -71,7 +71,7 @@ Lượt 1, 69 phép thử: cả kịch bản trên qua các lớp dịch vụ, P
 Lượt 2: bấm Run lại trong JCIDE (thẻ trắng mới), chạy lại đúng lệnh trên kèm tham số `reissue` ở cuối. 9 phép thử: cấp lại thẻ và chuyển số dư.
 
 ```
-java -cp "''' + CP + '''" tools/VirtualCardTest.java
+java -cp "desktop/target/classes;%USERPROFILE%/.m2/repository/org/xerial/sqlite-jdbc/3.46.1.0/sqlite-jdbc-3.46.1.0.jar;%USERPROFILE%/.m2/repository/org/slf4j/slf4j-api/1.7.36/slf4j-api-1.7.36.jar;%USERPROFILE%/.m2/repository/com/formdev/flatlaf/3.5.1/flatlaf-3.5.1.jar" tools/VirtualCardTest.java
 ```
 23 phép thử, không cần JCIDE: khay đa thẻ ảo (phát hành, cắm lại thẻ cũ, khóa / mở khóa PIN, check-in / check-out, báo mất), nạp tiền QR sandbox, chữ ký VNPay.
 

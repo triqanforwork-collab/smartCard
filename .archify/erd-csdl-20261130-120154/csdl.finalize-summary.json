@@ -1,0 +1,120 @@
+{
+  "schemaVersion": 1,
+  "ok": true,
+  "command": "finalize",
+  "status": "pass",
+  "type": "erd",
+  "quality": "standard",
+  "specification": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\erd-csdl-20261130-120154\\candidate.json",
+    "sha256": "e06e19b85b540702d7e833ae5f6f2d3322a5ea2bff03a5fcde90843fa6102ca9",
+    "bytes": 13683
+  },
+  "artifact": {
+    "path": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\erd-csdl-20261130-120154\\csdl.html",
+    "sha256": "6f179fc37da3a71f7697a5805846675798a94f53dd23c3aa6fcc392ffdf93ae9",
+    "bytes": 985678
+  },
+  "gates": {
+    "validate": "pass",
+    "deliver": "pass",
+    "check": "pass",
+    "browser-check": "pass"
+  },
+  "diagnostics": [
+    {
+      "code": "i18n/locale-fallback",
+      "severity": "warning",
+      "message": "meta.locale \"vi\" has no bundled catalog and no usable meta.translations; the Viewer chrome and <html lang> fall back to English.",
+      "subject": {
+        "diagramType": "erd",
+        "path": "/meta/locale"
+      },
+      "evidence": {
+        "locale": "vi",
+        "bundledLocales": [
+          "en",
+          "zh-CN",
+          "zh-TW",
+          "es",
+          "ko",
+          "ar",
+          "ru"
+        ]
+      },
+      "supportedFixes": [
+        "Supply meta.translations for this locale.",
+        "Use a bundled locale: en, zh-CN, zh-TW, es, ko, ar, ru."
+      ]
+    }
+  ],
+  "diagnosticSummary": {
+    "total": 1,
+    "shown": 1,
+    "truncated": false
+  },
+  "evidence": {
+    "receipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\erd-csdl-20261130-120154\\csdl.finalize.json",
+    "summaryReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\erd-csdl-20261130-120154\\csdl.finalize-summary.json",
+    "browserCheckReceipt": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\erd-csdl-20261130-120154\\csdl.browser-check.json"
+  },
+  "repositoryReferences": {
+    "status": "verified",
+    "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34",
+    "count": 15
+  },
+  "update": {
+    "status": "current",
+    "installedVersion": "3.3.2",
+    "availableVersion": "3.3.2",
+    "releaseNotes": null,
+    "checkedAt": "2026-11-30T05:02:22.942Z",
+    "source": "cache",
+    "noticeRequired": false,
+    "noticeText": null
+  },
+  "visualReview": "not-requested",
+  "durationMs": 6971,
+  "browserCheck": {
+    "requested": true,
+    "ran": true
+  },
+  "visualReviewRecommendation": {
+    "action": "inspect-route-readability",
+    "signals": {
+      "routesOverSuggestedBends": 1
+    },
+    "reason": "Automated gates passed, but crossings or detours still need perceptual review before claiming visual quality.",
+    "affectedRoutes": {
+      "crossings": [],
+      "detours": [
+        {
+          "relationship": {
+            "id": "vc_member",
+            "from": "virtual_cards",
+            "to": "members",
+            "label": "bản sao thẻ (không FK)",
+            "collectionIndex": 3,
+            "artifactIndex": 4
+          },
+          "bends": 3,
+          "stretch": 1.094,
+          "directCorridorBlockers": [
+            {
+              "id": "lost_cards",
+              "label": "lost_cards",
+              "box": [
+                55,
+                352,
+                240,
+                156
+              ]
+            }
+          ]
+        }
+      ],
+      "truncated": false
+    },
+    "repair": "Advisory only: this mode places or routes these relationships itself. Report them; do not remove relationships or meaning to reduce crossings."
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "Kiến trúc hệ thống thẻ hội viên phòng gym",
+    "locale": "vi",
+    "output": ".archify/architecture-he-thong-20261130-120154/kien-truc-he-thong.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/triqanforwork-collab/smartCard.git",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "78bc74b402faf90ffbf8bc80771370cdb873eb34"
+    }
+  },
+  "layout": { "mode": "auto" },
+  "components": [
+    { "id": "member", "type": "external", "label": "Hội viên", "sublabel": "quẹt thẻ, nhập PIN" },
+    { "id": "admin", "type": "external", "label": "Lễ tân / Admin", "sublabel": "mật khẩu + PIN Admin" },
+    { "id": "gui", "type": "frontend", "label": "Giao diện Swing", "sublabel": "MainFrame + các màn hình",
+      "sources": [{ "path": "desktop/src/main/java/gym/desktop/MainFrame.java", "line": 60, "end_line": 75, "label": "cửa sổ chính" }] },
+    { "id": "services", "type": "backend", "label": "Lớp nghiệp vụ", "sublabel": "MemberService, WalletService",
+      "explanation": "Mọi thao tác chạy trên thẻ trước, rồi mới ghi CSDL. Phần mềm tạo nonce, thẻ ký RSA, phần mềm kiểm tra chữ ký bằng khóa công khai trong CSDL; sai chữ ký thì không ghi giao dịch.",
+      "sources": [
+        { "path": "desktop/src/main/java/gym/desktop/MemberService.java", "line": 55, "end_line": 92, "label": "login + AUTH" },
+        { "path": "desktop/src/main/java/gym/desktop/WalletService.java", "line": 95, "end_line": 115, "label": "kiểm tra chữ ký" }
+      ] },
+    { "id": "cardsvc", "type": "backend", "label": "CardService", "sublabel": "dựng và gửi lệnh APDU",
+      "sources": [{ "path": "desktop/src/main/java/gym/desktop/CardService.java", "line": 70, "end_line": 130, "label": "connect, send" }] },
+    { "id": "applet", "type": "security", "label": "Thẻ Java Card", "sublabel": "GymApplet trên JCIDE", "tag": "AES + RSA trong chip",
+      "explanation": "Giữ PIN, PIN Admin, khóa AES K (bọc bằng khóa sinh từ SHA-256(salt + PIN)) và khóa riêng RSA-1024. Tự kiểm tra PIN, cộng trừ số dư và ký mỗi giao dịch.",
+      "sources": [
+        { "path": "applet/src/gym/GymApplet.java", "line": 121, "end_line": 160, "label": "bảng lệnh" },
+        { "path": "applet/src/gym/GymApplet.java", "line": 618, "end_line": 667, "label": "ví + chữ ký" }
+      ] },
+    { "id": "vcard", "type": "backend", "label": "Thẻ ảo (khay đa thẻ)", "sublabel": "mô phỏng applet bằng Java", "tag": "chế độ demo",
+      "explanation": "Thực hiện cùng bộ lệnh APDU bằng phần mềm để dùng lại nhiều thẻ khi JCIDE chỉ có một thẻ. PIN và khóa nằm trong CSDL: là hạn chế của đề tài.",
+      "sources": [
+        { "path": "desktop/src/main/java/gym/desktop/VirtualCard.java", "line": 55, "end_line": 80, "label": "processApdu" },
+        { "path": "desktop/src/main/java/gym/desktop/screens/CardDockPanel.java", "line": 18, "end_line": 30, "label": "khay thẻ" }
+      ] },
+    { "id": "db", "type": "database", "label": "CSDL", "sublabel": "SQLite gym.db hoặc MySQL",
+      "explanation": "Lưu bản sao thông tin hội viên, khóa công khai RSA của thẻ, giao dịch đã ký, check-in, gói tập, nhật ký, Admin (băm PBKDF2). Không lưu PIN, khóa AES của thẻ JCIDE.",
+      "sources": [
+        { "path": "desktop/src/main/java/gym/desktop/Database.java", "line": 82, "end_line": 101, "label": "chọn SQLite / MySQL" },
+        { "path": "desktop/src/main/java/gym/desktop/Database.java", "line": 103, "end_line": 190, "label": "các bảng" }
+      ] },
+    { "id": "qr", "type": "backend", "label": "Server thanh toán QR", "sublabel": "HTTP cổng 8888, sandbox",
+      "sources": [
+        { "path": "desktop/src/main/java/gym/desktop/QrPaymentServer.java", "line": 60, "end_line": 74, "label": "khởi động server" },
+        { "path": "desktop/src/main/java/gym/desktop/screens/QrPayDialog.java", "line": 224, "end_line": 240, "label": "nạp sau khi trả tiền" }
+      ] },
+    { "id": "phone", "type": "external", "label": "Điện thoại hội viên", "sublabel": "quét mã QR" },
+    { "id": "vnpay", "type": "external", "label": "VNPay Sandbox", "sublabel": "cổng thử nghiệm",
+      "sources": [{ "path": "desktop/src/main/java/gym/desktop/VnPaySandbox.java", "line": 102, "end_line": 124, "label": "kiểm tra HMAC" }] }
+  ],
+  "boundaries": [
+    { "kind": "region", "label": "Phần mềm quầy (Java, máy tính)", "wraps": ["gui", "services", "cardsvc", "vcard", "qr"] }
+  ],
+  "connections": [
+    { "id": "member-gui", "from": "member", "to": "gui", "label": "cắm thẻ, PIN" },
+    { "id": "admin-gui", "from": "admin", "to": "gui", "label": "đăng nhập Admin" },
+    { "id": "gui-services", "from": "gui", "to": "services", "label": "gọi nghiệp vụ", "variant": "emphasis" },
+    { "id": "services-cardsvc", "from": "services", "to": "cardsvc", "label": "lệnh thẻ", "variant": "emphasis" },
+    { "id": "cardsvc-applet", "from": "cardsvc", "to": "applet", "label": "APDU qua PC/SC", "variant": "security" },
+    { "id": "cardsvc-vcard", "from": "cardsvc", "to": "vcard", "label": "APDU mô phỏng", "variant": "dashed" },
+    { "id": "services-db", "from": "services", "to": "db", "label": "SQL: giao dịch đã ký" },
+    { "id": "vcard-db", "from": "vcard", "to": "db", "label": "lưu thẻ ảo", "variant": "dashed" },
+    { "id": "gui-qr", "from": "gui", "to": "qr", "label": "tạo đơn QR" },
+    { "id": "phone-qr", "from": "phone", "to": "qr", "label": "xác nhận thanh toán" },
+    { "id": "vnpay-qr", "from": "vnpay", "to": "qr", "label": "trả về + HMAC" }
+  ],
+  "cards": [
+    { "dot": "rose", "title": "Bí mật nằm trên thẻ", "items": ["PIN, PIN Admin, khóa AES K, khóa riêng RSA không rời chip", "CSDL chỉ giữ khóa công khai để nhận ra thẻ thật"] },
+    { "dot": "emerald", "title": "Giao dịch", "items": ["Phần mềm tạo nonce, thẻ cộng trừ số dư và ký RSA", "Chữ ký đúng mới ghi CSDL; số thứ tự phải tăng"] },
+    { "dot": "amber", "title": "Chế độ mô phỏng", "items": ["Thẻ ảo và trang QR chỉ để demo", "Nêu ở chương Hạn chế của đề tài"] }
+  ]
+}

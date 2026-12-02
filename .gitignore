@@ -13,3 +13,6 @@ applet/*Info.xml
 applet/stateInfo.xml1
 applet/debugConfig.xml
 applet/Local*Property.xml
+
+# File khóa tạm của Word khi đang mở tài liệu
+~$*

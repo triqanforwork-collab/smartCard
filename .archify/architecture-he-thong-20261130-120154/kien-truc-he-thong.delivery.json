@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "receiptId": "41b8a5ba-138a-4e37-bcba-16a6247cb9c1",
+  "status": "current",
+  "command": "deliver",
+  "type": "architecture",
+  "input": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\candidate.json",
+  "output": "E:\\KMA\\mon_cuoi\\smartCard\\gym-card\\.archify\\architecture-he-thong-20261130-120154\\kien-truc-he-thong.html",
+  "specification": {
+    "sha256": "8100cb443e92e0898f1c97db93c79fb340971799e4d8fc5cf890e5330e393305",
+    "bytes": 6455
+  },
+  "artifact": {
+    "sha256": "1f3bd5c613614a46b6d1d021772b34110029e0076d19a84cce4cb692a9d5f909",
+    "bytes": 962738
+  }
+}
