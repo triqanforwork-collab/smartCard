@@ -5,7 +5,7 @@ import gym.desktop.MainFrame;
 
 /**
  * Chọn đầu đọc rồi kết nối. Thẻ đã phát hành thì sang Nhập PIN; thẻ trắng thì sang Khởi tạo (cần Admin).
- * Nút Quản trị mở màn đăng nhập Admin hoặc màn Quản trị; nút Check-in mở quầy check-in của hội viên.
+ * Nút Quản trị mở màn đăng nhập Admin hoặc màn Quản trị; nút Check-in để dành cho lần báo cáo sau.
  */
 public class ConnectForm extends javax.swing.JPanel {
     private final MainFrame app;
@@ -14,9 +14,6 @@ public class ConnectForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.CONNECT);
-        if (app.virtualCards != null) {
-            app.virtualCards.addListener(() -> javax.swing.SwingUtilities.invokeLater(this::refresh));
-        }
         refresh();
     }
 
@@ -137,9 +134,7 @@ public class ConnectForm extends javax.swing.JPanel {
     }//GEN-LAST:event_btnAdminActionPerformed
 
     private void btnCheckInActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCheckInActionPerformed
-        String r = (String) cboReader.getSelectedItem();
-        if (r != null) app.activeReader = r;
-        app.go(MainFrame.CHECKIN);
+        app.notYet("Check-in quẹt thẻ (không cần PIN, xác thực thẻ bằng RSA)");
     }//GEN-LAST:event_btnCheckInActionPerformed
 
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
@@ -172,23 +167,11 @@ public class ConnectForm extends javax.swing.JPanel {
     private void refresh() {
         String prev = app.activeReader;
         cboReader.removeAllItems();
-        if (app.virtualCards != null) cboReader.addItem(CardService.VIRTUAL_READER);
         for (String r : CardService.readers()) cboReader.addItem(r);
-        if (app.virtualCards != null && app.virtualCards.hasCard()) {
-            cboReader.setSelectedItem(CardService.VIRTUAL_READER);
-            app.activeReader = CardService.VIRTUAL_READER;
-        } else if (prev != null) {
-            cboReader.setSelectedItem(prev);
-        }
-        String s;
-        if (app.virtualCards != null && app.virtualCards.hasCard()) {
-            s = "Đã cắm thẻ: " + app.virtualCards.inserted().label
-                    + ". Bấm Kết nối để nhập PIN, hoặc Check-in để quẹt thẻ.";
-        } else {
-            s = cboReader.getItemCount() == 0
-                    ? "Không thấy đầu đọc nào. Hãy bấm Run trong JCIDE (đã tick Enable PCSC Interface) rồi bấm Làm mới."
-                    : "Bấm Cắm thẻ ở Khay bên phải (hoặc chọn đầu đọc JCIDE) rồi bấm Kết nối / Check-in.";
-        }
+        if (prev != null) cboReader.setSelectedItem(prev);
+        String s = cboReader.getItemCount() == 0
+                ? "Không thấy đầu đọc nào. Hãy bấm Run trong JCIDE (đã tick Enable PCSC Interface) rồi bấm Làm mới."
+                : "Chọn đầu đọc JCIDE rồi bấm Kết nối.";
         if (app.admin != null) s += "   Admin đang đăng nhập: " + app.admin;
         if (app.reissue != null) s += "   Đang cấp lại thẻ cho " + app.reissue.maHV + ": cắm thẻ trắng rồi bấm Kết nối.";
         lblStatus.setText(s);

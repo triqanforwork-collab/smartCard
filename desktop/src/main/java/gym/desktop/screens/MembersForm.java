@@ -8,7 +8,7 @@ import javax.swing.JOptionPane;
 
 /**
  * Admin tra cứu hội viên trong CSDL (không cần thẻ), báo mất thẻ, đổi thẻ hỏng / bị khóa PIN Admin,
- * và cấp thẻ mới. Thẻ cũ bị phần mềm từ chối kể cả khi nhập đúng PIN (nhận ra qua khóa công khai).
+ * và cấp thẻ mới. Thẻ cũ bị phần mềm từ chối kể cả khi nhập đúng PIN (trạng thái trong CSDL).
  */
 public class MembersForm extends javax.swing.JPanel {
     private final MainFrame app;
@@ -177,7 +177,6 @@ public class MembersForm extends javax.swing.JPanel {
                     + "?\nThẻ này sẽ không dùng được nữa.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.reportLost(r.info().maHV);
             app.db.log(r.info().maHV, "Báo mất thẻ", "Thẻ số " + r.cardNo(), true);
-            app.card.notifyVirtualChanged();
             search();
         } catch (Exception e) {
             app.error(e);
@@ -191,10 +190,9 @@ public class MembersForm extends javax.swing.JPanel {
             if (!Database.ACTIVE.equals(r.status())) throw new IllegalStateException("Thẻ của " + r.info().maHV + " đang ở trạng thái " + r.status() + ": bấm Cấp lại thẻ");
             if (JOptionPane.showConfirmDialog(this, "Đổi thẻ cho " + r.info().maHV + " – " + r.info().hoTen
                     + "?\nDùng khi thẻ hỏng hoặc bị khóa PIN Admin (sai 3 lần). Thẻ cũ sẽ không dùng được nữa,"
-                    + "\nsố dư theo CSDL được chuyển sang thẻ mới.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
+                    + "\nthông tin hội viên được ghi lại lên thẻ mới.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.disableCard(r.info().maHV, Database.BROKEN);
             app.db.log(r.info().maHV, "Đổi thẻ (thẻ hỏng / khóa PIN Admin)", "Thẻ số " + r.cardNo(), false);
-            app.card.notifyVirtualChanged();
             app.reissue = r.info();
             JOptionPane.showMessageDialog(this, "Cắm một thẻ trắng vào đầu đọc rồi bấm Kết nối để cấp thẻ mới cho " + r.info().maHV + ".");
             app.go(MainFrame.CONNECT);

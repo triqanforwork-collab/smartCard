@@ -2,12 +2,7 @@ package gym.desktop;
 
 import javax.smartcardio.*;
 import java.io.ByteArrayOutputStream;
-import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-import java.security.GeneralSecurityException;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.spec.RSAPublicKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -15,6 +10,7 @@ import java.util.List;
 /**
  * Mọi giao tiếp với thẻ đi qua lớp này. Giao diện KHÔNG tự dựng APDU.
  * Hằng số PHẢI KHỚP applet/src/gym/GymApplet.java và docs/APDU.md.
+ * Bản báo cáo lần 1: chỉ có PIN, thông tin và ảnh (chưa có ví, chưa có RSA).
  */
 public class CardService {
 
@@ -23,37 +19,14 @@ public class CardService {
     static final int CLA = 0xB0;
     static final int INS_GET_STATUS = 0x01, INS_INIT = 0x10,
             INS_VERIFY_PIN = 0x20, INS_CHANGE_PIN = 0x21, INS_UNBLOCK = 0x22, INS_RESET_PIN = 0x23, INS_CHANGE_ADMIN_PIN = 0x24,
-            INS_GET_INFO = 0x30, INS_UPDATE_INFO = 0x31, INS_GET_PHOTO = 0x32, INS_SET_PHOTO = 0x33,
-            INS_GET_BALANCE = 0x40, INS_TOPUP = 0x41, INS_PAY = 0x42,
-            INS_GET_PUBKEY = 0x50, INS_AUTH = 0x51;
-    public static final int PHOTO_CHUNK = 240, MAX_PHOTO = 10240, NONCE_LEN = 16;
+            INS_GET_INFO = 0x30, INS_UPDATE_INFO = 0x31, INS_GET_PHOTO = 0x32, INS_SET_PHOTO = 0x33;
+    public static final int PHOTO_CHUNK = 240, MAX_PHOTO = 10240;
 
     /** Trạng thái thẻ trong GET_STATUS. */
     public static final int STATE_BLANK = 0, STATE_READY = 1, STATE_BLOCKED = 2;
 
-    /** Tên đầu đọc ảo đa thẻ nội bộ (lưu trong CSDL). */
-    public static final String VIRTUAL_READER = "Đầu đọc thẻ ảo (Đa thẻ)";
-
     private Card card;
     private CardChannel channel;
-    private VirtualCardManager virtualCards;
-    private boolean virtualConnected;
-
-    public void setVirtualCards(VirtualCardManager virtualCards) {
-        this.virtualCards = virtualCards;
-    }
-
-    public VirtualCardManager virtualCards() {
-        return virtualCards;
-    }
-
-    public boolean isVirtual() {
-        return virtualConnected;
-    }
-
-    public void notifyVirtualChanged() {
-        if (virtualCards != null) virtualCards.notifyListeners();
-    }
 
     /** Tên các đầu đọc đang có (đầu đọc ảo của JCIDE chỉ xuất hiện khi JCIDE đang Run). */
     public static List<String> readers() {
@@ -69,14 +42,6 @@ public class CardService {
     /** Kết nối đầu đọc và SELECT applet. */
     public void connect(String readerName) throws CardException, CardError {
         disconnect();
-        if (VIRTUAL_READER.equals(readerName)) {
-            if (virtualCards == null || !virtualCards.hasCard()) {
-                throw new CardError(0, "Chưa cắm thẻ vào đầu đọc ảo! Hãy chọn một thẻ ở Khay thẻ bên cạnh và bấm Cắm thẻ.");
-            }
-            virtualCards.inserted().deselect();
-            virtualConnected = true;
-            return;
-        }
         CardTerminal t = TerminalFactory.getDefault().terminals().getTerminal(readerName);
         if (t == null) throw new CardError(0, "Không tìm thấy đầu đọc " + readerName);
         card = t.connect("*");
@@ -85,14 +50,10 @@ public class CardService {
     }
 
     public boolean isConnected() {
-        return virtualConnected || channel != null;
+        return channel != null;
     }
 
     public void disconnect() {
-        if (virtualConnected && virtualCards != null && virtualCards.hasCard()) {
-            virtualCards.inserted().deselect();
-        }
-        virtualConnected = false;
         try {
             if (card != null) card.disconnect(false);
         } catch (CardException ignored) {
@@ -103,17 +64,6 @@ public class CardService {
 
     /** Gửi 1 lệnh tới applet. le = số byte muốn nhận (0 nếu không cần). SW khác 9000 thì ném CardError. */
     byte[] send(int ins, int p1, int p2, byte[] data, int le) throws CardException, CardError {
-        if (virtualConnected) {
-            if (virtualCards == null || !virtualCards.hasCard()) {
-                throw new CardError(0, "Thẻ ảo đã bị rút khỏi đầu đọc");
-            }
-            byte[] res = virtualCards.inserted().processApdu(ins, p1, p2, data, virtualCards.db());
-            if (ins == INS_INIT || ins == INS_UPDATE_INFO || ins == INS_VERIFY_PIN
-                    || ins == INS_UNBLOCK || ins == INS_RESET_PIN || ins == INS_TOPUP || ins == INS_PAY) {
-                virtualCards.notifyListeners();
-            }
-            return res;
-        }
         if (channel == null) throw new CardError(0, "Chưa kết nối thẻ");
         CommandAPDU c = data == null || data.length == 0
                 ? new CommandAPDU(CLA, ins, p1, p2, le)
@@ -135,9 +85,8 @@ public class CardService {
             case 0x6983: return "Mã PIN đã bị khóa do nhập sai quá 3 lần";
             case 0x6982: return "Chưa nhập mã PIN";
             case 0x6985: return "Thẻ chưa khởi tạo, hoặc đã khởi tạo rồi";
-            case 0x6910: return "Số dư trên thẻ không đủ";
             case 0x6700: return "Dữ liệu gửi xuống thẻ sai độ dài";
-            case 0x6A80: return "Dữ liệu không hợp lệ (PIN phải 4–8 chữ số, số tiền phải lớn hơn 0)";
+            case 0x6A80: return "Dữ liệu không hợp lệ (PIN phải 4–8 chữ số)";
             case 0x6A82: return "Không tìm thấy applet. JCIDE đã Run chưa, AID có đúng không?";
             case 0x6D00: return "Thẻ không hỗ trợ lệnh này";
             case 0x6E00: return "Sai CLA";
@@ -185,7 +134,7 @@ public class CardService {
         send(INS_RESET_PIN, 0, 0, concat(withLength(adminPin), ascii(newPin)), 0);
     }
 
-    /** Đổi PIN Admin trên thẻ: thẻ mở khóa AES bằng PIN Admin cũ rồi bọc lại theo PIN Admin mới. */
+    /** Đổi PIN Admin trên thẻ (cần PIN Admin cũ). */
     public void changeAdminPin(String oldAdminPin, String newAdminPin) throws CardException, CardError {
         send(INS_CHANGE_ADMIN_PIN, 0, 0, concat(withLength(oldAdminPin), ascii(newAdminPin)), 0);
     }
@@ -224,65 +173,6 @@ public class CardService {
         }
     }
 
-    // ==================== Ví ====================
-
-    /** Số dư (nghìn đồng) và số giao dịch đã thực hiện trên thẻ. */
-    public record Balance(long balance, long txCount) {
-    }
-
-    /**
-     * Kết quả nạp tiền / thanh toán. signedData là chuỗi thẻ đã ký:
-     * [INS][số tiền 4][nonce 16][số dư mới 4][số giao dịch 4].
-     */
-    public record TxResult(long balance, long txCount, byte[] signedData, byte[] signature) {
-    }
-
-    public Balance getBalance() throws CardException, CardError {
-        byte[] d = send(INS_GET_BALANCE, 0, 0, null, 256);
-        return new Balance(uint32(d, 0), uint32(d, 4));
-    }
-
-    /** Nạp tiền: thẻ đòi thêm PIN Admin (nhân viên thu tiền), không nằm trong nội dung được ký. */
-    public TxResult topUp(long amount, byte[] nonce, String adminPin) throws CardException, CardError {
-        return transact(INS_TOPUP, amount, nonce, withLength(adminPin));
-    }
-
-    public TxResult pay(long amount, byte[] nonce) throws CardException, CardError {
-        return transact(INS_PAY, amount, nonce, new byte[0]);
-    }
-
-    private TxResult transact(int ins, long amount, byte[] nonce, byte[] prefix) throws CardException, CardError {
-        if (amount <= 0 || amount > 0xFFFFFFFFL) throw new CardError(0, "Số tiền không hợp lệ");
-        if (nonce.length != NONCE_LEN) throw new IllegalArgumentException("nonce phải 16 byte");
-        byte[] data = concat(int4(amount), nonce);
-        byte[] d = send(ins, 0, 0, concat(prefix, data), 256);
-        byte[] state = Arrays.copyOf(d, 8);
-        return new TxResult(uint32(d, 0), uint32(d, 4),
-                concat(new byte[]{(byte) ins}, data, state), Arrays.copyOfRange(d, 8, d.length));
-    }
-
-    // ==================== RSA ====================
-
-    public PublicKey getPublicKey() throws CardException, CardError {
-        byte[] mod = send(INS_GET_PUBKEY, 0, 0, null, 256);
-        byte[] exp = send(INS_GET_PUBKEY, 1, 0, null, 256);
-        try {
-            return KeyFactory.getInstance("RSA").generatePublic(
-                    new RSAPublicKeySpec(new BigInteger(1, mod), new BigInteger(1, exp)));
-        } catch (GeneralSecurityException e) {
-            throw new CardError(0, "Khóa công khai trên thẻ không hợp lệ");
-        }
-    }
-
-    /** AUTH: thẻ ký [51][nonce]. Trả về chữ ký; chuỗi được ký lấy bằng authData(nonce). */
-    public byte[] auth(byte[] nonce) throws CardException, CardError {
-        return send(INS_AUTH, 0, 0, nonce, 256);
-    }
-
-    public static byte[] authData(byte[] nonce) {
-        return concat(new byte[]{(byte) INS_AUTH}, nonce);
-    }
-
     // ==================== Tiện ích ====================
 
     private static byte[] ascii(String s) {
@@ -298,14 +188,6 @@ public class CardService {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         for (byte[] p : parts) out.writeBytes(p);
         return out.toByteArray();
-    }
-
-    static byte[] int4(long v) {
-        return new byte[]{(byte) (v >>> 24), (byte) (v >>> 16), (byte) (v >>> 8), (byte) v};
-    }
-
-    static long uint32(byte[] b, int off) {
-        return ((b[off] & 0xFFL) << 24) | ((b[off + 1] & 0xFFL) << 16) | ((b[off + 2] & 0xFFL) << 8) | (b[off + 3] & 0xFFL);
     }
 
     /** Lỗi từ thẻ. sw = mã phản hồi (0 nếu lỗi phía máy tính). */

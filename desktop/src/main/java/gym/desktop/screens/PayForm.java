@@ -5,7 +5,7 @@ import gym.desktop.MainFrame;
 import java.util.List;
 import javax.swing.JOptionPane;
 
-/** Thanh toán gói tập bằng số dư trên thẻ; hạn gói được cộng thêm và ghi lên thẻ, CSDL (xem WalletService). */
+/** Thanh toán gói tập bằng số dư trên thẻ; hạn gói được cộng thêm và ghi lên thẻ, CSDL (triển khai ở lần sau). */
 public class PayForm extends javax.swing.JPanel {
     private final MainFrame app;
     private List<Database.GymPackage> packages = List.of();
@@ -153,29 +153,12 @@ public class PayForm extends javax.swing.JPanel {
     }//GEN-LAST:event_btnBackActionPerformed
 
     private void btnPayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPayActionPerformed
-        try {
-            int i = cboPackage.getSelectedIndex();
-            if (i < 0) throw new IllegalArgumentException("Chưa chọn gói tập");
-            Database.GymPackage pkg = packages.get(i);
-            long bal = app.wallet.balance().balance();
-            if (bal < pkg.price()) {
-                int qr = JOptionPane.showConfirmDialog(this,
-                        "Số dư trên thẻ (" + bal + " nghìn) chưa đủ để mua " + pkg.name() + " (" + pkg.price() + " nghìn).\n"
-                                + "Bạn có muốn quét mã QR thanh toán để tự động nạp và gia hạn gói luôn không?",
-                        "Số dư chưa đủ", JOptionPane.YES_NO_OPTION);
-                if (qr == JOptionPane.YES_OPTION && QrPayDialog.open(app, this, pkg)) {
-                    refresh();
-                }
-                return;
-            }
-            if (JOptionPane.showConfirmDialog(this, "Thanh toán " + pkg.price() + " nghìn đồng cho " + pkg.name() + "?",
-                    "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
-            app.member = app.wallet.payPackage(app.member, pkg);
-            refresh();
-            JOptionPane.showMessageDialog(this, "Đã gia hạn " + pkg.name() + ". Hạn mới: " + app.member.hanGoi);
-        } catch (Exception e) {
-            app.error(e);
+        int i = cboPackage.getSelectedIndex();
+        if (i < 0) {
+            app.error(new IllegalArgumentException("Chưa chọn gói tập"));
+            return;
         }
+        app.notYet("Thanh toán " + packages.get(i).name());   // lần 2/3: trừ số dư trên thẻ, có chữ ký RSA
     }//GEN-LAST:event_btnPayActionPerformed
 
     private void refresh() {
@@ -184,7 +167,7 @@ public class PayForm extends javax.swing.JPanel {
         txtCurPackage.setText(app.member.goiTap);
         txtExpiry.setText(app.member.hanGoi);
         try {
-            txtBalance.setText(String.valueOf(app.wallet.balance().balance()));
+            txtBalance.setText("(lần sau)");
             packages = app.db.packages();   // chỉ các gói đang bán
             cboPackage.removeAllItems();
             for (Database.GymPackage p : packages) cboPackage.addItem(p.toString());

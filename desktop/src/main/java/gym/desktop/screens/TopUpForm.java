@@ -6,7 +6,7 @@ import javax.swing.JOptionPane;
 
 /**
  * Nạp tiền (việc của Admin, thu tiền mặt tại quầy): phần mềm đòi Admin đăng nhập, thẻ đòi PIN Admin.
- * Thẻ cộng số dư và ký giao dịch, máy tính kiểm tra chữ ký rồi mới ghi CSDL (xem WalletService).
+ * Thẻ cộng số dư và ký giao dịch, máy tính kiểm tra chữ ký rồi mới ghi CSDL (triển khai ở lần sau).
  */
 public class TopUpForm extends javax.swing.JPanel {
     private final MainFrame app;
@@ -144,31 +144,13 @@ public class TopUpForm extends javax.swing.JPanel {
     }//GEN-LAST:event_btnBackActionPerformed
 
     private void btnTopUpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTopUpActionPerformed
-        try {
-            app.requireAdmin();
-            long amount = Input.amount(txtAmount);
-            String adminPin = Input.pin(txtAdminPin, null, "PIN Admin");
-            CardService.TxResult r = app.wallet.topUp(app.member.maHV, amount, adminPin, app::askSecret);
-            app.kioskAdminPin = adminPin;
-            txtAmount.setText("");
-            refresh();
-            JOptionPane.showMessageDialog(this, "Đã nạp " + amount + " nghìn đồng. Số dư: " + r.balance()
-                    + " nghìn đồng.\nChữ ký RSA của giao dịch hợp lệ, đã ghi vào CSDL.");
-        } catch (Exception e) {
-            app.error(e);
-        } finally {
-            txtAdminPin.setText("");
-        }
+        app.notYet("Nạp tiền vào thẻ");   // lần 2/3: ví trên thẻ, giao dịch có chữ ký RSA
+        txtAdminPin.setText("");
     }//GEN-LAST:event_btnTopUpActionPerformed
 
     private void refresh() {
         txtMember.setText(app.member == null ? "" : app.member.maHV + " – " + app.member.hoTen);
-        try {
-            txtBalance.setText(String.valueOf(app.wallet.balance().balance()));
-        } catch (Exception e) {
-            txtBalance.setText("");
-            app.error(e);
-        }
+        txtBalance.setText("(lần sau)");
     }
 
 

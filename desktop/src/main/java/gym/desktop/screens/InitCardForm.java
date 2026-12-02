@@ -217,16 +217,14 @@ public class InitCardForm extends javax.swing.JPanel {
             String admin = Input.pin(txtAdminPin, null, "PIN Admin");
             if (pin.equals(admin)) throw new IllegalArgumentException("PIN Admin phải khác PIN của hội viên");
             if (app.reissue != null) {
-                // Cấp lại thẻ: thay khóa công khai, chuyển số dư theo CSDL sang thẻ mới (xem MemberService.reissueCard)
+                // Cấp lại thẻ: khởi tạo thẻ trắng với thông tin cũ (xem MemberService.reissueCard)
                 app.members.reissueCard(pin, admin, m, photoBytes);
-                app.kioskAdminPin = admin;
                 app.reissue = null;
                 app.member = m;
-                JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ". Số dư của thẻ cũ đã được chuyển sang thẻ mới.");
+                JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ".");
             } else {
-                // Khởi tạo thẻ, ghi ảnh, lưu hội viên + khóa công khai RSA vào CSDL (xem MemberService.issueCard)
+                // Khởi tạo thẻ (đặt PIN, ghi thông tin), ghi ảnh, lưu hội viên vào CSDL (xem MemberService.issueCard)
                 app.members.issueCard(pin, admin, m, photoBytes);
-                app.kioskAdminPin = admin;
                 app.member = m;
                 JOptionPane.showMessageDialog(this, "Khởi tạo thẻ thành công. Mã hội viên: " + m.maHV);
             }

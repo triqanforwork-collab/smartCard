@@ -1,17 +1,11 @@
 import javax.smartcardio.*;
-import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
-import java.security.KeyFactory;
-import java.security.PublicKey;
-import java.security.SecureRandom;
-import java.security.Signature;
-import java.security.spec.RSAPublicKeySpec;
 import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.List;
 
 /**
- * Kiểm thử GymApplet trên thẻ ảo JCIDE: gửi từng lệnh APDU và so SW, dữ liệu trả về với mong đợi.
+ * Kiểm thử GymApplet (bản báo cáo lần 1: PIN, thông tin, ảnh) trên thẻ ảo JCIDE: gửi từng lệnh APDU và so SW, dữ liệu trả về với mong đợi.
  *
  * Cách chạy (cần thẻ trắng, tức là vừa bấm Run trong JCIDE):
  *     java tools/AppletTest.java
@@ -21,8 +15,6 @@ import java.util.List;
 public class AppletTest {
     static final byte[] AID = {0x47, 0x59, 0x4D, 0x43, 0x41, 0x52, 0x44, 0x01};
     static final String PIN = "1234", ADMIN = "87654321";
-    /** PIN Admin checkTx gửi kèm TOPUP (đổi sau khi thử CHANGE_ADMIN_PIN). */
-    static String txAdmin = ADMIN;
     static final byte[] INFO = "HV001\nNguyễn Văn Quân\n01/02/2004\n0912345678\nGói 3 tháng\n31/03/2027".getBytes(StandardCharsets.UTF_8);
     static final byte[] INFO2 = "HV001\nNguyễn Văn Quân\n01/02/2004\n0987654321\nGói 6 tháng\n30/06/2027".getBytes(StandardCharsets.UTF_8);
 
@@ -51,7 +43,6 @@ public class AppletTest {
         expect("INIT với PIN có chữ", send(0x10, initData("12a4", ADMIN, INFO)), 0x6A80);
         expect("INIT với PIN Admin 9 số", send(0x10, initData(PIN, "123456789", INFO)), 0x6A80);
         expect("INIT với thông tin 201 byte", send(0x10, initData(PIN, ADMIN, new byte[201])), 0x6700);
-        expect("GET_PUBKEY khi chưa khởi tạo", sendP(0x50, 0, null), 0x6985);
 
         section("A02: khởi tạo thẻ");
         expect("INIT hợp lệ", send(0x10, initData(PIN, ADMIN, INFO)), 0x9000);
@@ -65,7 +56,7 @@ public class AppletTest {
         expect("VERIFY_PIN đúng", send(0x20, ascii(PIN)), 0x9000);
         expectData("GET_STATUS về lại 3 lần", send(0x01, null), 0x9000, bytes(1, 3));
 
-        section("A03: thông tin hội viên (mã hóa AES bằng K mở từ PIN)");
+        section("A03: thông tin hội viên (lưu dạng rõ, lần 2 mới mã hóa AES)");
         expectData("GET_INFO giải mã đúng thông tin lúc INIT", send(0x30, null), 0x9000, INFO);
         expect("UPDATE_INFO thông tin mới", send(0x31, INFO2), 0x9000);
         expectData("GET_INFO trả thông tin mới", send(0x30, null), 0x9000, INFO2);
@@ -75,7 +66,7 @@ public class AppletTest {
         expect("VERIFY_PIN đúng", send(0x20, ascii(PIN)), 0x9000);
         expectData("GET_INFO vẫn là thông tin mới", send(0x30, null), 0x9000, INFO2);
 
-        section("A04: ảnh (mã hóa AES từng đoạn 240 byte)");
+        section("A04: ảnh (gửi từng đoạn 240 byte)");
         java.util.Random rnd = new java.util.Random(7);
         byte[] small = new byte[580];
         rnd.nextBytes(small);
@@ -97,40 +88,6 @@ public class AppletTest {
         expect("SELECT lại", select(), 0x9000);
         expect("GET_PHOTO khi chưa nhập PIN", sendP(0x32, 0, null), 0x6982);
         expect("SET_PHOTO khi chưa nhập PIN", sendP(0x33, 0, new byte[16]), 0x6982);
-
-        section("A06: RSA-1024, khóa công khai và xác thực thẻ");
-        expect("SELECT lại (AUTH không cần PIN)", select(), 0x9000);
-        ResponseAPDU mod = sendP(0x50, 0x0000, null), exp = sendP(0x50, 0x0100, null);
-        report("GET_PUBKEY modulus 128 byte", mod.getSW() == 0x9000 && mod.getData().length == 128,
-                String.format("SW %04X, %d byte", mod.getSW(), mod.getData().length));
-        expect("GET_PUBKEY exponent", exp, 0x9000);
-        pub = KeyFactory.getInstance("RSA").generatePublic(new RSAPublicKeySpec(
-                new BigInteger(1, mod.getData()), new BigInteger(1, exp.getData())));
-        byte[] nonce = randomBytes(16);
-        ResponseAPDU au = send(0x51, nonce);
-        report("AUTH: chữ ký của [51][nonce] kiểm tra đúng", au.getSW() == 0x9000 && verify(concat(bytes(0x51), nonce), au.getData()),
-                String.format("SW %04X, chữ ký %d byte", au.getSW(), au.getData().length));
-        report("AUTH: đổi nonce thì chữ ký không khớp", !verify(concat(bytes(0x51), randomBytes(16)), au.getData()), "");
-        expect("AUTH nonce 15 byte", send(0x51, new byte[15]), 0x6700);
-
-        section("A07: ví (số dư mã hóa, nạp tiền, thanh toán có chữ ký)");
-        expect("GET_BALANCE khi chưa nhập PIN", send(0x40, null), 0x6982);
-        expect("TOPUP khi chưa nhập PIN", send(0x41, topup(ADMIN, 100, randomBytes(16))), 0x6982);
-        expect("VERIFY_PIN đúng", send(0x20, ascii(PIN)), 0x9000);
-        expectData("GET_BALANCE thẻ mới: 0 đồng, 0 giao dịch", send(0x40, null), 0x9000, bytes(0, 0, 0, 0, 0, 0, 0, 0));
-        expect("A09: TOPUP không kèm PIN Admin (chương trình tự gửi) bị từ chối", send(0x41, money(100, randomBytes(16))), 0x6700);
-        expect("A09: TOPUP với PIN Admin sai bị từ chối", send(0x41, topup("11112222", 100, randomBytes(16))), 0x63C2);
-        expectData("A09: số dư không đổi sau 2 lần nạp bị từ chối", send(0x40, null), 0x9000, bytes(0, 0, 0, 0, 0, 0, 0, 0));
-        checkTx("TOPUP 500", 0x41, 500, 500, 1);
-        checkTx("PAY 200", 0x42, 200, 300, 2);
-        expect("PAY 301 khi chỉ còn 300", send(0x42, money(301, randomBytes(16))), 0x6910);
-        expectData("Số dư không đổi sau khi PAY bị từ chối", send(0x40, null), 0x9000, bal(300, 2));
-        expect("TOPUP 0 đồng", send(0x41, topup(ADMIN, 0, randomBytes(16))), 0x6A80);
-        expect("TOPUP thiếu nonce", send(0x41, concat(pair(ascii(ADMIN), new byte[0]), new byte[4])), 0x6700);
-        expect("TOPUP làm số dư vượt 4 byte", send(0x41, topup(ADMIN, 0xFFFFFFFFL, randomBytes(16))), 0x6A80);
-        expect("SELECT lại", select(), 0x9000);
-        expect("VERIFY_PIN đúng", send(0x20, ascii(PIN)), 0x9000);
-        expectData("Số dư còn nguyên sau khi chọn lại applet", send(0x40, null), 0x9000, bal(300, 2));
 
         section("A05: đổi PIN");
         expect("CHANGE_PIN sai PIN cũ", send(0x21, pair(ascii("0000"), ascii("5678"))), 0x63C2);
@@ -169,8 +126,6 @@ public class AppletTest {
         expect("VERIFY_PIN bằng PIN mới 2468", send(0x20, ascii("2468")), 0x9000);
         expectData("Thông tin còn nguyên sau khi đặt lại PIN", send(0x30, null), 0x9000, INFO2);
         expectData("Ảnh còn nguyên sau khi đặt lại PIN", readPhoto(), 0x9000, photo);
-        expectData("Số dư còn nguyên sau khi đặt lại PIN", send(0x40, null), 0x9000, bal(300, 2));
-        report("Khóa RSA không đổi sau khi đặt lại PIN", Arrays.equals(sendP(0x50, 0, null).getData(), mod.getData()), "");
 
         section("A10: đổi PIN Admin (CHANGE_ADMIN_PIN)");
         String admin2 = "13572468";
@@ -182,14 +137,16 @@ public class AppletTest {
         expect("UNBLOCK bằng PIN Admin cũ bị từ chối", send(0x22, ascii(ADMIN)), 0x63C2);
         expect("UNBLOCK bằng PIN Admin mới", send(0x22, ascii(admin2)), 0x9000);
         expect("VERIFY_PIN hội viên (PIN không đổi)", send(0x20, ascii("2468")), 0x9000);
-        txAdmin = admin2;
-        checkTx("TOPUP 100 bằng PIN Admin mới", 0x41, 100, 400, 3);
-        expect("TOPUP bằng PIN Admin cũ bị từ chối", send(0x41, topup(ADMIN, 100, randomBytes(16))), 0x63C2);
         expectData("Thông tin còn nguyên sau khi đổi PIN Admin", send(0x30, null), 0x9000, INFO2);
         expect("SELECT lại", select(), 0x9000);
-        expect("RESET_PIN bằng PIN Admin mới (K mở được bằng PIN Admin mới)", send(0x23, pair(ascii(admin2), ascii("1357"))), 0x9000);
+        expect("RESET_PIN bằng PIN Admin mới", send(0x23, pair(ascii(admin2), ascii("1357"))), 0x9000);
         expect("VERIFY_PIN bằng PIN vừa đặt lại", send(0x20, ascii("1357")), 0x9000);
-        expectData("Số dư còn nguyên", send(0x40, null), 0x9000, bal(400, 3));
+
+        section("Lệnh của lần 2, lần 3 chưa có trên thẻ");
+        expect("GET_BALANCE (ví) chưa hỗ trợ", send(0x40, null), 0x6D00);
+        expect("TOPUP chưa hỗ trợ", send(0x41, new byte[21]), 0x6D00);
+        expect("GET_PUBKEY (RSA) chưa hỗ trợ", sendP(0x50, 0, null), 0x6D00);
+        expect("AUTH (RSA) chưa hỗ trợ", send(0x51, new byte[16]), 0x6D00);
 
         System.out.printf("%nKẾT QUẢ: %d đạt, %d không đạt%n", pass, fail);
         card.disconnect(false);
@@ -207,57 +164,6 @@ public class AppletTest {
                 ? new CommandAPDU(0xB0, ins, 0, 0, 256)
                 : new CommandAPDU(0xB0, ins, 0, 0, data, 256);
         return ch.transmit(c);
-    }
-
-    static PublicKey pub;
-
-    /** Gửi TOPUP/PAY, kiểm tra số dư mới, số giao dịch và chữ ký RSA. */
-    static void checkTx(String name, int ins, long amount, long newBal, long count) throws Exception {
-        byte[] nonce = randomBytes(16);
-        byte[] data = money(amount, nonce);
-        ResponseAPDU r = send(ins, ins == 0x41 ? concat(pair(ascii(txAdmin), new byte[0]), data) : data);
-        byte[] d = r.getData();
-        boolean ok = r.getSW() == 0x9000 && d.length == 136 && Arrays.equals(Arrays.copyOf(d, 8), bal(newBal, count));
-        report(name + String.format(": số dư %d, giao dịch thứ %d", newBal, count), ok,
-                String.format("SW %04X, %s", r.getSW(), short_(Arrays.copyOf(d, Math.min(8, d.length)))));
-        if (d.length == 136) {
-            byte[] sig = Arrays.copyOfRange(d, 8, 136);
-            byte[] msg = concat(bytes(ins), data, Arrays.copyOf(d, 8));
-            report(name + ": chữ ký RSA kiểm tra đúng", verify(msg, sig), "");
-            byte[] fake = msg.clone();
-            fake[4] ^= 1; // sửa số tiền
-            report(name + ": sửa số tiền thì chữ ký không khớp", !verify(fake, sig), "");
-        }
-    }
-
-    static boolean verify(byte[] msg, byte[] sig) throws Exception {
-        Signature v = Signature.getInstance("SHA1withRSA");
-        v.initVerify(pub);
-        v.update(msg);
-        return v.verify(sig);
-    }
-
-    /** Dữ liệu TOPUP: [độ dài PIN Admin][PIN Admin][số tiền 4][nonce 16]. */
-    static byte[] topup(String admin, long amount, byte[] nonce) {
-        return concat(pair(ascii(admin), new byte[0]), money(amount, nonce));
-    }
-
-    static byte[] money(long amount, byte[] nonce) {
-        return concat(int4(amount), nonce);
-    }
-
-    static byte[] bal(long balance, long count) {
-        return concat(int4(balance), int4(count));
-    }
-
-    static byte[] int4(long v) {
-        return bytes((int) (v >>> 24) & 0xFF, (int) (v >>> 16) & 0xFF, (int) (v >>> 8) & 0xFF, (int) v & 0xFF);
-    }
-
-    static byte[] randomBytes(int n) {
-        byte[] b = new byte[n];
-        new SecureRandom().nextBytes(b);
-        return b;
     }
 
     static byte[] concat(byte[]... parts) {

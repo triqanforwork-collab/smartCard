@@ -8,7 +8,7 @@ import javax.swing.JOptionPane;
  *
  * Mọi màn đều là JPanel Form (kéo thả), sửa giao diện ở tab Design. Làm màn mới thì theo mẫu này:
  * 1. Constructor nhận MainFrame, gọi setName(tên màn) để MainFrame chuyển tới được.
- * 2. Double-click nút để tạo hàm sự kiện; trong đó gọi app.card / app.members / app.wallet trong try/catch,
+ * 2. Double-click nút để tạo hàm sự kiện; trong đó gọi app.card / app.members trong try/catch,
  *    lỗi đưa cho app.error(e).
  * 3. Thêm màn vào mảng screens trong MainFrame.
  */
@@ -123,13 +123,8 @@ public class PinForm extends javax.swing.JPanel {
     private void btnXacNhanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnXacNhanActionPerformed
         try {
             String pin = Input.pin(txtPin, null, "Mã PIN");
-            // Nhập PIN, kiểm tra thẻ đã báo mất, kiểm tra thẻ thật bằng chữ ký RSA (xem MemberService.login)
+            // Thẻ kiểm tra PIN (sai quá 3 lần thì khóa), đọc thông tin, đối chiếu CSDL (xem MemberService.login)
             app.member = app.members.login(pin);
-            // Đối chiếu số dư trên thẻ với CSDL; lệch thì cảnh báo (đã ghi nhật ký)
-            String warning = app.members.reconcile(app.member.maHV);
-            if (warning != null) {
-                JOptionPane.showMessageDialog(this, warning, "Cảnh báo đối chiếu số dư", JOptionPane.WARNING_MESSAGE);
-            }
             app.go(MainFrame.INFO);
         } catch (Exception e) {
             app.error(e);

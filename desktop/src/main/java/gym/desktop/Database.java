@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * CSDL của phòng gym: MySQL nếu có file db.properties cạnh chỗ chạy app, không thì SQLite (file gym.db).
  * Bảng được tự tạo khi chạy lần đầu.
- * Lưu bản sao thông tin hội viên để tra cứu, khóa công khai RSA của từng thẻ, lịch sử giao dịch,
+ * Lưu bản sao thông tin hội viên để tra cứu, lịch sử giao dịch (dùng từ lần 2),
  * lượt check-in, gói tập, tài khoản Admin và nhật ký hoạt động.
  * Không lưu PIN hay khóa AES: những thứ đó chỉ nằm trên thẻ.
  */
@@ -107,7 +107,7 @@ public class Database implements AutoCloseable {
                         sdt        TEXT,
                         goi_tap    TEXT,
                         han_goi    TEXT,
-                        public_key BLOB NOT NULL,
+                        public_key BLOB,
                         created_at TEXT NOT NULL""" + tail);
             st.execute("""
                     CREATE TABLE IF NOT EXISTS packages (
@@ -141,7 +141,7 @@ public class Database implements AutoCloseable {
                         %s,
                         ma_hv      VARCHAR(20) NOT NULL,
                         the_so     INTEGER NOT NULL,
-                        public_key BLOB NOT NULL,
+                        public_key BLOB,
                         thoi_gian  TEXT NOT NULL,
                         FOREIGN KEY (ma_hv) REFERENCES members(ma_hv)""".formatted(id) + tail);
             st.execute("""
@@ -167,23 +167,6 @@ public class Database implements AutoCloseable {
                         hash       BLOB NOT NULL,
                         iterations INTEGER NOT NULL,
                         created_at TEXT NOT NULL""" + tail);
-            st.execute("""
-                    CREATE TABLE IF NOT EXISTS virtual_cards (
-                        id          VARCHAR(36) PRIMARY KEY,
-                        label       VARCHAR(100) NOT NULL,
-                        ma_hv       VARCHAR(20),
-                        state       INTEGER NOT NULL DEFAULT 0,
-                        pin_tries   INTEGER NOT NULL DEFAULT 3,
-                        admin_tries INTEGER NOT NULL DEFAULT 3,
-                        user_pin    VARCHAR(16),
-                        admin_pin   VARCHAR(16),
-                        info_bytes  BLOB,
-                        photo_bytes BLOB,
-                        balance     BIGINT NOT NULL DEFAULT 0,
-                        tx_count    BIGINT NOT NULL DEFAULT 0,
-                        rsa_pub     BLOB,
-                        rsa_priv    BLOB,
-                        created_at  TEXT NOT NULL""" + tail);
             // Cột thêm sau: CSDL tạo từ bản cũ được bổ sung, dữ liệu giữ nguyên
             addColumnIfMissing("members", "the_so", "INTEGER NOT NULL DEFAULT 1");
             addColumnIfMissing("members", "trang_thai", "VARCHAR(30) NOT NULL DEFAULT '" + ACTIVE + "'");
@@ -387,16 +370,6 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** Mã hội viên có thẻ hiện tại mang khóa công khai này (dùng khi thẻ bị khóa PIN, chưa đọc được thông tin). */
-    public String memberByKey(PublicKey key) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT ma_hv FROM members WHERE public_key = ?")) {
-            ps.setBytes(1, key.getEncoded());
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getString(1) : null;
-            }
-        }
-    }
-
     /** Đúng tên đăng nhập và mật khẩu thì trả true. */
     public boolean checkAdmin(String username, char[] password) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT salt, hash, iterations FROM admins WHERE username = ?")) {
@@ -445,25 +418,24 @@ public class Database implements AutoCloseable {
 
     // ==================== Hội viên ====================
 
-    /** Lưu hội viên mới khi phát hành thẻ, kèm khóa công khai RSA của thẻ. */
-    public void addMember(MemberInfo m, PublicKey cardKey) throws SQLException {
+    /** Lưu hội viên mới khi phát hành thẻ (lần 1 chưa có khóa RSA, cột public_key để trống). */
+    public void addMember(MemberInfo m) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
-                INSERT INTO members (ma_hv, ho_ten, ngay_sinh, sdt, goi_tap, han_goi, public_key, created_at, pin_admin_ver)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""")) {
+                INSERT INTO members (ma_hv, ho_ten, ngay_sinh, sdt, goi_tap, han_goi, created_at, pin_admin_ver)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)""")) {
             ps.setString(1, m.maHV);
             ps.setString(2, m.hoTen);
             ps.setString(3, m.ngaySinh);
             ps.setString(4, m.sdt);
             ps.setString(5, m.goiTap);
             ps.setString(6, m.hanGoi);
-            ps.setBytes(7, cardKey.getEncoded());
-            ps.setString(8, now());
-            ps.setInt(9, adminPinVersion());
+            ps.setString(7, now());
+            ps.setInt(8, adminPinVersion());
             ps.executeUpdate();
         }
     }
 
-    /** Cập nhật bản sao thông tin sau khi sửa trên thẻ (khóa công khai giữ nguyên). */
+    /** Cập nhật bản sao thông tin sau khi sửa trên thẻ . */
     public void updateMember(MemberInfo m) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement(
                 "UPDATE members SET ho_ten = ?, ngay_sinh = ?, sdt = ?, goi_tap = ?, han_goi = ? WHERE ma_hv = ?")) {
@@ -526,24 +498,6 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** Khóa công khai RSA của thẻ hiện tại; null nếu chưa có hội viên này. */
-    public PublicKey publicKey(String maHV) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT public_key FROM members WHERE ma_hv = ?")) {
-            ps.setString(1, maHV);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? toKey(rs.getBytes(1)) : null;
-            }
-        }
-    }
-
-    private static PublicKey toKey(byte[] encoded) throws SQLException {
-        try {
-            return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
-        } catch (GeneralSecurityException e) {
-            throw new SQLException("Khóa công khai trong CSDL bị hỏng", e);
-        }
-    }
-
     // ==================== Mất thẻ, cấp lại thẻ ====================
 
     public void reportLost(String maHV) throws SQLException {
@@ -551,7 +505,7 @@ public class Database implements AutoCloseable {
     }
 
     /**
-     * Vô hiệu thẻ đang dùng: lưu khóa công khai của thẻ vào danh sách thẻ bị vô hiệu, chuyển trạng thái sang
+     * Vô hiệu thẻ đang dùng: ghi vào danh sách thẻ bị vô hiệu, chuyển trạng thái sang
      * reason = LOST (báo mất) hoặc BROKEN (thẻ hỏng, khóa PIN Admin). Sau đó Admin cấp thẻ mới cho hội viên.
      */
     public void disableCard(String maHV, String reason) throws SQLException {
@@ -570,33 +524,19 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** Khóa này có phải của một thẻ đã báo mất của hội viên không. */
-    public boolean isLostCard(String maHV, PublicKey key) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT public_key FROM lost_cards WHERE ma_hv = ?")) {
-            ps.setString(1, maHV);
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    if (Arrays.equals(rs.getBytes(1), key.getEncoded())) return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    /** Cấp lại thẻ: thay khóa công khai bằng khóa của thẻ mới, tăng số thứ tự thẻ, trạng thái về Hoạt động. */
-    public void reissue(MemberInfo m, PublicKey newKey) throws SQLException {
+    /** Cấp lại thẻ: tăng số thứ tự thẻ, trạng thái về Hoạt động. */
+    public void reissue(MemberInfo m) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
-                UPDATE members SET public_key = ?, the_so = the_so + 1, trang_thai = ?, pin_admin_ver = ?,
+                UPDATE members SET the_so = the_so + 1, trang_thai = ?, pin_admin_ver = ?,
                     ho_ten = ?, ngay_sinh = ?, sdt = ?, goi_tap = ?, han_goi = ? WHERE ma_hv = ?""")) {
-            ps.setBytes(1, newKey.getEncoded());
-            ps.setString(2, ACTIVE);
-            ps.setInt(3, adminPinVersion());
-            ps.setString(4, m.hoTen);
-            ps.setString(5, m.ngaySinh);
-            ps.setString(6, m.sdt);
-            ps.setString(7, m.goiTap);
-            ps.setString(8, m.hanGoi);
-            ps.setString(9, m.maHV);
+            ps.setString(1, ACTIVE);
+            ps.setInt(2, adminPinVersion());
+            ps.setString(3, m.hoTen);
+            ps.setString(4, m.ngaySinh);
+            ps.setString(5, m.sdt);
+            ps.setString(6, m.goiTap);
+            ps.setString(7, m.hanGoi);
+            ps.setString(8, m.maHV);
             ps.executeUpdate();
         }
     }
@@ -786,16 +726,6 @@ public class Database implements AutoCloseable {
         return findMembers(maHV).stream().filter(m -> m.maHV.equals(maHV)).findFirst().orElse(null);
     }
 
-    /** Mã hội viên của thẻ đã bị vô hiệu (báo mất / đổi thẻ) mang khóa công khai này; null nếu không phải. */
-    public String disabledCardOwner(PublicKey key) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT ma_hv FROM lost_cards WHERE public_key = ?")) {
-            ps.setBytes(1, key.getEncoded());
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? rs.getString(1) : null;
-            }
-        }
-    }
-
     public int checkInCount(String maHV) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT COUNT(*) FROM checkins WHERE ma_hv = ?")) {
             ps.setString(1, maHV);
@@ -853,131 +783,6 @@ public class Database implements AutoCloseable {
                 return rs.next() ? rs.getLong(1) : 0;
             }
         }
-    }
-
-    // ==================== Thẻ ảo (Đa thẻ) ====================
-
-    public VirtualCard createVirtualCard(String label) throws SQLException {
-        String id = java.util.UUID.randomUUID().toString();
-        String now = now();
-        VirtualCard vc = new VirtualCard(id, label, now);
-        try (PreparedStatement ps = conn.prepareStatement("""
-                INSERT INTO virtual_cards (id, label, ma_hv, state, pin_tries, admin_tries, balance, tx_count, created_at)
-                VALUES (?, ?, NULL, 0, 3, 3, 0, 0, ?)""")) {
-            ps.setString(1, vc.id);
-            ps.setString(2, vc.label);
-            ps.setString(3, vc.createdAt);
-            ps.executeUpdate();
-        }
-        return vc;
-    }
-
-    public List<VirtualCard> listVirtualCards() throws SQLException {
-        List<VirtualCard> list = new ArrayList<>();
-        try (Statement st = conn.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM virtual_cards ORDER BY created_at, id")) {
-            while (rs.next()) list.add(readVirtualCard(rs));
-        }
-        return list;
-    }
-
-    public VirtualCard getVirtualCard(String id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM virtual_cards WHERE id = ?")) {
-            ps.setString(1, id);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? readVirtualCard(rs) : null;
-            }
-        }
-    }
-
-    public VirtualCard virtualCardByMember(String maHV) throws SQLException {
-        if (maHV == null) return null;
-        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM virtual_cards WHERE ma_hv = ?")) {
-            ps.setString(1, maHV);
-            try (ResultSet rs = ps.executeQuery()) {
-                return rs.next() ? readVirtualCard(rs) : null;
-            }
-        }
-    }
-
-    public void deleteVirtualCardsByMember(String maHV) throws SQLException {
-        if (maHV == null) return;
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM virtual_cards WHERE ma_hv = ?")) {
-            ps.setString(1, maHV);
-            ps.executeUpdate();
-        }
-    }
-
-    public PublicKey virtualPublicKey(String maHV) throws SQLException {
-        VirtualCard vc = virtualCardByMember(maHV);
-        if (vc == null || vc.rsaPub == null) return null;
-        try {
-            return KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(vc.rsaPub));
-        } catch (GeneralSecurityException e) {
-            throw new SQLException("Khóa công khai thẻ ảo không hợp lệ", e);
-        }
-    }
-
-    public String virtualMemberByKey(PublicKey key) throws SQLException {
-        if (key == null) return null;
-        byte[] enc = key.getEncoded();
-        try (PreparedStatement ps = conn.prepareStatement("SELECT ma_hv, rsa_pub FROM virtual_cards WHERE ma_hv IS NOT NULL")) {
-            try (ResultSet rs = ps.executeQuery()) {
-                while (rs.next()) {
-                    if (Arrays.equals(enc, rs.getBytes("rsa_pub"))) return rs.getString("ma_hv");
-                }
-            }
-        }
-        return null;
-    }
-
-    public void saveVirtualCard(VirtualCard vc) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("""
-                UPDATE virtual_cards
-                SET label = ?, ma_hv = ?, state = ?, pin_tries = ?, admin_tries = ?,
-                    user_pin = ?, admin_pin = ?, info_bytes = ?, photo_bytes = ?,
-                    balance = ?, tx_count = ?, rsa_pub = ?, rsa_priv = ?
-                WHERE id = ?""")) {
-            ps.setString(1, vc.label);
-            ps.setString(2, vc.maHV);
-            ps.setInt(3, vc.state);
-            ps.setInt(4, vc.pinTries);
-            ps.setInt(5, vc.adminTries);
-            ps.setString(6, vc.userPin);
-            ps.setString(7, vc.adminPin);
-            ps.setBytes(8, vc.infoBytes);
-            ps.setBytes(9, vc.photoBytes);
-            ps.setLong(10, vc.balance);
-            ps.setLong(11, vc.txCount);
-            ps.setBytes(12, vc.rsaPub);
-            ps.setBytes(13, vc.rsaPriv);
-            ps.setString(14, vc.id);
-            ps.executeUpdate();
-        }
-    }
-
-    public void deleteVirtualCard(String id) throws SQLException {
-        try (PreparedStatement ps = conn.prepareStatement("DELETE FROM virtual_cards WHERE id = ?")) {
-            ps.setString(1, id);
-            ps.executeUpdate();
-        }
-    }
-
-    private static VirtualCard readVirtualCard(ResultSet rs) throws SQLException {
-        VirtualCard vc = new VirtualCard(rs.getString("id"), rs.getString("label"), rs.getString("created_at"));
-        vc.maHV = rs.getString("ma_hv");
-        vc.state = rs.getInt("state");
-        vc.pinTries = rs.getInt("pin_tries");
-        vc.adminTries = rs.getInt("admin_tries");
-        vc.userPin = rs.getString("user_pin");
-        vc.adminPin = rs.getString("admin_pin");
-        vc.infoBytes = rs.getBytes("info_bytes");
-        vc.photoBytes = rs.getBytes("photo_bytes");
-        vc.balance = rs.getLong("balance");
-        vc.txCount = rs.getLong("tx_count");
-        vc.rsaPub = rs.getBytes("rsa_pub");
-        vc.rsaPriv = rs.getBytes("rsa_priv");
-        return vc;
     }
 
     private static String now() {

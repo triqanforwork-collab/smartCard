@@ -241,7 +241,7 @@ public class InfoForm extends javax.swing.JPanel {
         try {
             app.member = app.card.getInfo();
             fill(app.member);
-            txtBalance.setText(String.valueOf(app.wallet.balance().balance()));
+            txtBalance.setText("(lần sau)");
             MainFrame.showPhoto(lblPhoto, app.card.getPhoto());
         } catch (Exception e) {
             app.error(e);
@@ -273,18 +273,7 @@ public class InfoForm extends javax.swing.JPanel {
     }//GEN-LAST:event_btnHistoryActionPerformed
 
     private void btnTopUpActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnTopUpActionPerformed
-        if (app.admin == null) {
-            if (QrPayDialog.open(app, this, null)) formComponentShown(null);
-            return;
-        }
-        String[] opts = {"Quét mã QR (Tự động)", "Nạp tại quầy (Admin nhập)", "Hủy"};
-        int c = JOptionPane.showOptionDialog(this, "Chọn hình thức nạp tiền:", "Nạp tiền",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
-        if (c == 0) {
-            if (QrPayDialog.open(app, this, null)) formComponentShown(null);
-        } else if (c == 1) {
-            app.go(MainFrame.TOPUP);
-        }
+        app.go(MainFrame.TOPUP);
     }//GEN-LAST:event_btnTopUpActionPerformed
 
     private void btnPayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPayActionPerformed
@@ -299,14 +288,6 @@ public class InfoForm extends javax.swing.JPanel {
             app.member = m;
             if (newPhoto != null) {
                 app.card.setPhoto(newPhoto);
-                if (!app.card.isVirtual()) {
-                    var vc = app.db.virtualCardByMember(m.maHV);
-                    if (vc != null) {
-                        vc.photoBytes = newPhoto.clone();
-                        app.db.saveVirtualCard(vc);
-                        app.card.notifyVirtualChanged();
-                    }
-                }
             }
             newPhoto = null;
             JOptionPane.showMessageDialog(this, "Đã lưu thông tin lên thẻ");
