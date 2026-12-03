@@ -1,0 +1,12 @@
+<JavaCardConfiguration name="GymApplet">
+    <Config activeconfig="Debug">
+        <ConfigItem name="Debug" chipPack="JAVACOS">
+            <InstallConfig>
+                <PKG project_name="GymApplet" pkg_name="gym" aid="47 59 4D 43 41 52 44" major="1" minor="0">
+                    <APPLET aid="47 59 4D 43 41 52 44 01" authority="" instanceaid="" parameter="" privileges="" index="31680" name="GymApplet" />
+                </PKG>
+            </InstallConfig>
+            <ScriptConfig before_build="" after_build="" />
+        </ConfigItem>
+    </Config>
+</JavaCardConfiguration>

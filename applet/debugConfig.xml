@@ -1,0 +1,11 @@
+<JavaCardProject name="GymApplet">
+<USER>
+<PKG name="gym" aid="47 59 4D 43 41 52 44" major="1" minor="0">
+<APPLET aid="47 59 4D 43 41 52 44 01" instanceaid="" parameter="" authority="" privileges="" index="-25800" name="GymApplet"/>
+</PKG>
+<Libs/>
+</USER>
+<DebugInfo>
+<Protocol name="T0"/>
+</DebugInfo>
+</JavaCardProject>

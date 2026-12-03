@@ -5,14 +5,14 @@ nbproject/private/
 gym.db
 db.properties
 vnpay.properties
-# JCIDE: file tự sinh khi build/chạy, cấu hình riêng từng máy
+# JCIDE: file tự sinh khi build/chạy. Cấu hình cài applet (debugConfig.xml, Local*Property.xml,
+# .jcideslndata/GymApplet/BuildAndDebugConfig*) được đưa lên git để clone về là Run được.
 applet/bin/
 applet/.jcide/
-applet/.jcideslndata/
+applet/.jcideslndata/GymApplet/*.xml
+!applet/.jcideslndata/GymApplet/BuildAndDebugConfig.xml
 applet/*Info.xml
 applet/stateInfo.xml1
-applet/debugConfig.xml
-applet/Local*Property.xml
 
 # File khóa tạm của Word khi đang mở tài liệu
 ~$*
