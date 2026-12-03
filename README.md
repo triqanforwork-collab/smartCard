@@ -34,8 +34,11 @@ Cần: JDK 17+, NetBeans, JCIDE (cài vào `C:\JavaCardKit`). Thư mục project
    Chọn đầu đọc **JAVACOS Virtual Contact Reader 0** → **Kết nối**. Lần đầu bấm **Quản trị** để tạo tài khoản Admin
    và đặt PIN Admin chung của phòng gym; phần mềm hiện **mã khôi phục**, nhớ chép lại.
 
-Mỗi lần bấm Run trong JCIDE là một thẻ trắng mới. Dữ liệu phần mềm nằm trong `desktop/gym.db` (SQLite, tự tạo);
-muốn dùng MySQL thì chép `desktop/db.properties.example` thành `desktop/db.properties` và điền `url`, `user`, `password`.
+Mỗi lần bấm Run trong JCIDE là một thẻ trắng mới.
+
+**CSDL MySQL (Docker):** ở thư mục gốc chạy `docker compose up -d` (MySQL 8.4 cổng 3307, CSDL `gym`, root/root; phpMyAdmin ở http://localhost:8088), rồi chép
+`desktop/db.properties.example` thành `desktop/db.properties`. Phần mềm tự tạo bảng lúc mở. Không có `db.properties`
+thì phần mềm dùng SQLite `desktop/gym.db`. Dừng: `docker compose down` (dữ liệu giữ trong volume `mysql_data`).
 
 ## Kiểm thử
 
