@@ -182,7 +182,7 @@
     </Component>
     <Component class="javax.swing.JLabel" name="lblTopUp">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Tiền nạp tháng này (nghìn đồng)"/>
+        <Property name="text" type="java.lang.String" value="Tiền nạp tháng này"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="txtTopUp">
@@ -233,7 +233,7 @@
     </Container>
     <Component class="javax.swing.JButton" name="btnBack">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Về màn Kết nối"/>
+        <Property name="text" type="java.lang.String" value="Quay lại"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnBackActionPerformed"/>
@@ -241,7 +241,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="btnLogout">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Đăng xuất Admin"/>
+        <Property name="text" type="java.lang.String" value="Đăng xuất"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnLogoutActionPerformed"/>

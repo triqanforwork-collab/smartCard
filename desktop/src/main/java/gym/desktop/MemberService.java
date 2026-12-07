@@ -19,6 +19,9 @@ import java.util.function.UnaryOperator;
  * Mỗi thao tác làm trên thẻ trước, rồi ghi CSDL và nhật ký.
  */
 public class MemberService {
+    /** Câu báo lỗi khi PIN Admin không khớp bản băm trong CSDL (chưa gửi xuống thẻ, thẻ không bị trừ lượt thử). */
+    public static final String WRONG_ADMIN_PIN = "PIN Admin không đúng";
+
     private final CardService card;
     private final Database db;
     static final SecureRandom RANDOM = new SecureRandom();
@@ -94,9 +97,9 @@ public class MemberService {
         CardService.Balance onCard = card.getBalance();
         Database.Expected inDb = db.expected(maHV);
         if (onCard.balance() == inDb.balance() && onCard.txCount() == inDb.txCount()) return null;
-        String msg = String.format("Số dư trên thẻ %d (giao dịch số %d) khác với CSDL %d (giao dịch số %d). "
+        String msg = String.format("Số dư trên thẻ %s (giao dịch số %d) khác với CSDL %s (giao dịch số %d). "
                         + "Có giao dịch không được ghi nhận hoặc thẻ đã bị can thiệp.",
-                onCard.balance(), onCard.txCount(), inDb.balance(), inDb.txCount());
+                Money.vnd(onCard.balance()), onCard.txCount(), Money.vnd(inDb.balance()), inDb.txCount());
         db.log(maHV, "Số dư lệch", msg, true);
         return msg;
     }
@@ -139,7 +142,7 @@ public class MemberService {
         }
         if (!db.checkAdminPin(adminPin, cur)) {
             db.log(maHV, "Sai PIN Admin", "Bị chặn trước khi gửi xuống thẻ", true);
-            throw new CardService.CardError(0, "PIN Admin không đúng (thẻ không bị trừ lượt thử)");
+            throw new CardService.CardError(0, WRONG_ADMIN_PIN);
         }
         int ver = maHV == null ? cur : db.memberAdminPinVersion(maHV);
         if (ver >= cur) return;
@@ -151,7 +154,7 @@ public class MemberService {
         }
         if (!db.checkAdminPin(old, ver)) {
             db.log(maHV, "Sai PIN Admin cũ", "Phiên bản " + ver + ", bị chặn trước khi gửi xuống thẻ", true);
-            throw new CardService.CardError(0, "PIN Admin cũ không đúng (thẻ không bị trừ lượt thử)");
+            throw new CardService.CardError(0, "PIN Admin cũ không đúng");
         }
         card.changeAdminPin(old, adminPin);
         db.setMemberAdminPinVersion(maHV, cur);
@@ -163,7 +166,8 @@ public class MemberService {
     }
 
     /** Mã hội viên của thẻ đang cắm, tra theo khóa công khai (không cần PIN hội viên). */
-    private String cardOwner() throws CardException, CardService.CardError, SQLException {
+    /** Mã hội viên chủ thẻ đang cắm, tra theo khóa công khai (không cần PIN, thẻ đang khóa vẫn đọc được); null nếu không có trong CSDL. */
+    public String cardOwner() throws CardException, CardService.CardError, SQLException {
         PublicKey key = card.getPublicKey();
         return card.isVirtual() ? db.virtualMemberByKey(key) : db.memberByKey(key);
     }
@@ -227,7 +231,7 @@ public class MemberService {
         if (oldBalance > 0) {
             new WalletService(card, db).deposit(info.maHV, oldBalance, adminPin, Database.TRANSFER, "Chuyển số dư từ thẻ đã báo mất");
         }
-        db.log(info.maHV, "Cấp lại thẻ", "Chuyển số dư " + oldBalance + " nghìn đồng sang thẻ mới", false);
+        db.log(info.maHV, "Cấp lại thẻ", "Chuyển số dư " + Money.vnd(oldBalance) + " sang thẻ mới", false);
     }
 
     /** Kết quả một lần quẹt thẻ ở quầy: vào (checkIn = true, kèm số ngày còn lại) hoặc ra (kèm thời gian tập). */

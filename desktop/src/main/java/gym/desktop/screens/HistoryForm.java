@@ -98,10 +98,10 @@ public class HistoryForm extends javax.swing.JPanel {
             return;
         }
         txtMember.setText(all ? "Tất cả hội viên" : app.member.maHV + " – " + app.member.hoTen);
-        javax.swing.table.DefaultTableModel m = model("Thời gian", "Mã HV", "Loại", "Số tiền", "Số dư sau", "GD số", "Nội dung", "Chữ ký");
+        javax.swing.table.DefaultTableModel m = model("Thời gian", "Mã HV", "Loại", "Số tiền (VNĐ)", "Số dư sau (VNĐ)", "GD số", "Nội dung", "Chữ ký");
         try {
             for (Database.Transaction t : app.db.transactions(all ? "" : app.member.maHV)) {
-                m.addRow(new Object[]{t.time(), t.maHV(), t.type(), t.amount(), t.balanceAfter(), t.txCount(), t.note(),
+                m.addRow(new Object[]{t.time(), t.maHV(), t.type(), gym.desktop.Money.group(t.amount()), gym.desktop.Money.group(t.balanceAfter()), t.txCount(), t.note(),
                         t.verified() ? "Hợp lệ" : "Sai"});
             }
         } catch (Exception e) {

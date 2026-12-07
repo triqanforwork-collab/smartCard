@@ -51,11 +51,11 @@ public class TopUpForm extends javax.swing.JPanel {
 
         txtMember.setEditable(false);
 
-        lblBalance.setText("Số dư hiện tại (nghìn đồng)");
+        lblBalance.setText("Số dư hiện tại");
 
         txtBalance.setEditable(false);
 
-        lblAmount.setText("Số tiền nạp (nghìn đồng)");
+        lblAmount.setText("Số tiền nạp (VNĐ)");
 
         lblAdminPin.setText("PIN Admin");
 
@@ -152,8 +152,7 @@ public class TopUpForm extends javax.swing.JPanel {
             app.kioskAdminPin = adminPin;
             txtAmount.setText("");
             refresh();
-            JOptionPane.showMessageDialog(this, "Đã nạp " + amount + " nghìn đồng. Số dư: " + r.balance()
-                    + " nghìn đồng.\nChữ ký RSA của giao dịch hợp lệ, đã ghi vào CSDL.");
+            JOptionPane.showMessageDialog(this, "Đã nạp " + gym.desktop.Money.vnd(amount) + ". Số dư: " + gym.desktop.Money.vnd(r.balance()) + ".");
         } catch (Exception e) {
             app.error(e);
         } finally {
@@ -164,7 +163,7 @@ public class TopUpForm extends javax.swing.JPanel {
     private void refresh() {
         txtMember.setText(app.member == null ? "" : app.member.maHV + " – " + app.member.hoTen);
         try {
-            txtBalance.setText(String.valueOf(app.wallet.balance().balance()));
+            txtBalance.setText(gym.desktop.Money.vnd(app.wallet.balance().balance()));
         } catch (Exception e) {
             txtBalance.setText("");
             app.error(e);

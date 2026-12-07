@@ -34,7 +34,6 @@ public class PinForm extends javax.swing.JPanel {
         lblPin = new javax.swing.JLabel();
         txtPin = new javax.swing.JPasswordField();
         btnBack = new javax.swing.JButton();
-        btnKhoa = new javax.swing.JButton();
         btnXacNhan = new javax.swing.JButton();
 
         lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
@@ -46,13 +45,6 @@ public class PinForm extends javax.swing.JPanel {
         btnBack.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBackActionPerformed(evt);
-            }
-        });
-
-        btnKhoa.setText("Thẻ bị khóa / quên PIN?");
-        btnKhoa.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnKhoaActionPerformed(evt);
             }
         });
 
@@ -82,8 +74,6 @@ public class PinForm extends javax.swing.JPanel {
                 .addGap(0, 0, Short.MAX_VALUE)
                 .addComponent(btnBack)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnKhoa)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnXacNhan)
                 .addGap(24, 24, 24))
         );
@@ -99,7 +89,6 @@ public class PinForm extends javax.swing.JPanel {
                 .addGap(24, 24, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnBack)
-                    .addComponent(btnKhoa)
                     .addComponent(btnXacNhan))
                 .addGap(20, 20, 20))
         );
@@ -110,15 +99,6 @@ public class PinForm extends javax.swing.JPanel {
         txtPin.setText("");
         app.logout();
     }//GEN-LAST:event_btnBackActionPerformed
-
-    private void btnKhoaActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnKhoaActionPerformed
-        try {
-            app.requireAdmin();   // mở khóa, đặt lại PIN là việc của Admin
-            app.go(MainFrame.UNBLOCK);
-        } catch (Exception e) {
-            app.error(e);
-        }
-    }//GEN-LAST:event_btnKhoaActionPerformed
 
     private void btnXacNhanActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnXacNhanActionPerformed
         try {
@@ -131,6 +111,11 @@ public class PinForm extends javax.swing.JPanel {
                 JOptionPane.showMessageDialog(this, warning, "Cảnh báo đối chiếu số dư", JOptionPane.WARNING_MESSAGE);
             }
             app.go(MainFrame.INFO);
+        } catch (gym.desktop.CardService.CardError e) {
+            // Thẻ khóa PIN: mở khóa / đặt lại PIN là việc của nhân viên quầy (Quản trị → Mở khóa thẻ)
+            app.error(e.sw == 0x6983 ? new IllegalStateException(e.getMessage()
+                    + ".\nVui lòng mang thẻ tới quầy để nhân viên mở khóa.") : e);
+            if (!app.card.isConnected()) app.go(MainFrame.CONNECT);
         } catch (Exception e) {
             app.error(e);
             if (!app.card.isConnected()) app.go(MainFrame.CONNECT); // thẻ giả / đã báo mất: đã bị ngắt kết nối
@@ -142,7 +127,6 @@ public class PinForm extends javax.swing.JPanel {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
-    private javax.swing.JButton btnKhoa;
     private javax.swing.JButton btnXacNhan;
     private javax.swing.JLabel lblPin;
     private javax.swing.JLabel lblTitle;

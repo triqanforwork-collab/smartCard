@@ -5,6 +5,7 @@ import gym.desktop.MainFrame;
 import java.time.LocalDate;
 import java.util.List;
 import javax.swing.JOptionPane;
+import javax.swing.SwingUtilities;
 
 /**
  * Admin tra cứu hội viên trong CSDL (không cần thẻ), báo mất thẻ, đổi thẻ hỏng / bị khóa PIN Admin,
@@ -39,6 +40,8 @@ public class MembersForm extends javax.swing.JPanel {
         btnLost = new javax.swing.JButton();
         btnBroken = new javax.swing.JButton();
         btnReissue = new javax.swing.JButton();
+        btnUnblock = new javax.swing.JButton();
+        btnResetPin = new javax.swing.JButton();
         btnSearch = new javax.swing.JButton();
 
         addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -89,6 +92,20 @@ public class MembersForm extends javax.swing.JPanel {
             }
         });
 
+        btnUnblock.setText("Mở khóa thẻ");
+        btnUnblock.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnUnblockActionPerformed(evt);
+            }
+        });
+
+        btnResetPin.setText("Đổi PIN");
+        btnResetPin.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnResetPinActionPerformed(evt);
+            }
+        });
+
         btnSearch.setText("Tìm");
         btnSearch.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -109,7 +126,9 @@ public class MembersForm extends javax.swing.JPanel {
                             .addComponent(lblSearch))
                         .addGap(18, 18, 18)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE))
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(btnSearch))
                     .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE))
                 .addGap(24, 24, 24))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
@@ -124,7 +143,9 @@ public class MembersForm extends javax.swing.JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnReissue)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnSearch)
+                .addComponent(btnUnblock)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnResetPin)
                 .addGap(24, 24, 24))
         );
         layout.setVerticalGroup(
@@ -135,7 +156,8 @@ public class MembersForm extends javax.swing.JPanel {
                 .addGap(24, 24, 24)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblSearch)
-                    .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addComponent(btnSearch))
                 .addGap(12, 12, 12)
                 .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 300, Short.MAX_VALUE)
                 .addGap(16, 16, 16)
@@ -145,7 +167,8 @@ public class MembersForm extends javax.swing.JPanel {
                     .addComponent(btnLost)
                     .addComponent(btnBroken)
                     .addComponent(btnReissue)
-                    .addComponent(btnSearch))
+                    .addComponent(btnUnblock)
+                    .addComponent(btnResetPin))
                 .addGap(20, 20, 20))
         );
     }
@@ -216,6 +239,14 @@ public class MembersForm extends javax.swing.JPanel {
         }
     }//GEN-LAST:event_btnReissueActionPerformed
 
+    private void btnUnblockActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnUnblockActionPerformed
+        cardAction(false);
+    }//GEN-LAST:event_btnUnblockActionPerformed
+
+    private void btnResetPinActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnResetPinActionPerformed
+        cardAction(true);
+    }//GEN-LAST:event_btnResetPinActionPerformed
+
     private void btnSearchActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSearchActionPerformed
         search();
     }//GEN-LAST:event_btnSearchActionPerformed
@@ -244,6 +275,71 @@ public class MembersForm extends javax.swing.JPanel {
         tblMembers.setModel(m);
     }
 
+    /**
+     * Mở khóa thẻ (giữ PIN cũ) hoặc đổi PIN cho hội viên đang chọn. Nhân viên phải cắm thẻ của hội viên đó trước
+     * (Khay thẻ hoặc đầu đọc JCIDE): lệnh ghi xuống thẻ, và thẻ được đối chiếu với hội viên đang chọn qua khóa công khai.
+     * Nhập sai PIN Admin thì hỏi lại (sai ở bước so với CSDL, chưa gửi xuống thẻ nên thẻ không bị trừ lượt thử).
+     */
+    private void cardAction(boolean resetPin) {
+        try {
+            app.requireAdmin();
+            Database.Member r = selected();
+            String who = r.info().maHV + " – " + r.info().hoTen;
+            if (!Database.ACTIVE.equals(r.status())) {
+                throw new IllegalStateException("Thẻ của " + who + " đang ở trạng thái \"" + r.status() + "\", không mở khóa / đổi PIN được.");
+            }
+            connectCardOf(r.info().maHV);
+            javax.swing.JPasswordField admin = new javax.swing.JPasswordField(12);
+            javax.swing.JPasswordField pin1 = new javax.swing.JPasswordField(12), pin2 = new javax.swing.JPasswordField(12);
+            Object[] form = resetPin
+                    ? new Object[]{"Đổi PIN cho " + who, "PIN Admin:", admin, "PIN mới của hội viên (4–8 chữ số):", pin1, "Nhập lại PIN mới:", pin2}
+                    : new Object[]{"Mở khóa thẻ của " + who + " (hội viên dùng lại PIN cũ)", "PIN Admin:", admin};
+            String title = resetPin ? "Đổi PIN hội viên" : "Mở khóa thẻ";
+            while (true) {
+                admin.setText("");
+                SwingUtilities.invokeLater(admin::requestFocusInWindow);
+                if (JOptionPane.showConfirmDialog(this, form, title, JOptionPane.OK_CANCEL_OPTION,
+                        JOptionPane.PLAIN_MESSAGE) != JOptionPane.OK_OPTION) break;
+                try {
+                    String adminPin = Input.pin(admin, null, "PIN Admin");
+                    if (resetPin) {
+                        app.members.resetPin(adminPin, Input.pin(pin1, pin2, "PIN mới"), app::askSecret);
+                        JOptionPane.showMessageDialog(this, "Đã đổi PIN cho " + who + ". Hội viên đăng nhập bằng PIN mới.");
+                    } else {
+                        app.members.unblock(adminPin, app::askSecret);
+                        JOptionPane.showMessageDialog(this, "Đã mở khóa thẻ của " + who + ". Hội viên dùng lại PIN cũ.");
+                    }
+                    break;
+                } catch (IllegalArgumentException e) {   // nhập sai định dạng PIN: hỏi lại
+                    app.error(e);
+                } catch (gym.desktop.CardService.CardError e) {
+                    app.error(e);
+                    if (!gym.desktop.MemberService.WRONG_ADMIN_PIN.equals(e.getMessage())) break;
+                }
+            }
+        } catch (Exception e) {
+            app.error(e);
+        } finally {
+            app.card.disconnect();
+            search();
+        }
+    }
+
+    /** Kết nối thẻ đang cắm và kiểm tra đúng là thẻ của maHV. */
+    private void connectCardOf(String maHV) throws Exception {
+        String reader = app.virtualCards != null && app.virtualCards.hasCard() ? gym.desktop.CardService.VIRTUAL_READER : app.activeReader;
+        if (reader == null || (gym.desktop.CardService.VIRTUAL_READER.equals(reader) && !app.virtualCards.hasCard())) {
+            throw new IllegalStateException("Chưa cắm thẻ. Cắm thẻ của " + maHV + " (Cắm thẻ ở Khay thẻ bên phải, hoặc đầu đọc JCIDE) rồi bấm lại.");
+        }
+        app.card.connect(reader);
+        if (!app.card.isInitialized()) throw new IllegalStateException("Thẻ trong đầu đọc là thẻ trắng, không phải thẻ của " + maHV + ".");
+        String owner = app.members.cardOwner();
+        if (!maHV.equals(owner)) {
+            throw new IllegalStateException("Thẻ trong đầu đọc " + (owner == null ? "không có trong CSDL" : "là của " + owner)
+                    + ", không phải thẻ của " + maHV + ". Hãy cắm đúng thẻ của hội viên.");
+        }
+    }
+
     private Database.Member selected() {
         int i = tblMembers.getSelectedRow();
         if (i < 0) throw new IllegalArgumentException("Chọn một hội viên trong bảng trước");
@@ -262,7 +358,9 @@ public class MembersForm extends javax.swing.JPanel {
     private javax.swing.JButton btnHistory;
     private javax.swing.JButton btnLost;
     private javax.swing.JButton btnReissue;
+    private javax.swing.JButton btnResetPin;
     private javax.swing.JButton btnSearch;
+    private javax.swing.JButton btnUnblock;
     private javax.swing.JLabel lblSearch;
     private javax.swing.JLabel lblTitle;
     private javax.swing.JScrollPane scrTable;

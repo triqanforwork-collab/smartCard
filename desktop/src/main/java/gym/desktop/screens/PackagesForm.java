@@ -19,7 +19,7 @@ public class PackagesForm extends javax.swing.JPanel {
             Database.GymPackage p = rows.get(tblPackages.convertRowIndexToModel(i));
             txtName.setText(p.name());
             txtMonths.setText(String.valueOf(p.months()));
-            txtPrice.setText(String.valueOf(p.price()));
+            txtPrice.setText(gym.desktop.Money.group(p.price()));
         });
     }
 
@@ -59,7 +59,7 @@ public class PackagesForm extends javax.swing.JPanel {
 
         lblMonths.setText("Số tháng");
 
-        lblPrice.setText("Giá (nghìn đồng)");
+        lblPrice.setText("Giá (VNĐ)");
 
         scrTable.setViewportView(tblPackages);
 
@@ -181,7 +181,7 @@ public class PackagesForm extends javax.swing.JPanel {
             app.requireAdmin();
             Database.GymPackage p = selected();
             app.db.updatePackage(p.id(), name(), months(), price());
-            app.db.log(null, "Sửa gói tập", p.name() + " → " + name() + ", " + months() + " tháng, " + price(), false);
+            app.db.log(null, "Sửa gói tập", p.name() + " → " + name() + ", " + months() + " tháng, " + gym.desktop.Money.vnd(price()), false);
             load();
         } catch (Exception e) {
             app.error(e);
@@ -192,7 +192,7 @@ public class PackagesForm extends javax.swing.JPanel {
         try {
             app.requireAdmin();
             app.db.addPackage(name(), months(), price());
-            app.db.log(null, "Thêm gói tập", name() + ", " + months() + " tháng, " + price(), false);
+            app.db.log(null, "Thêm gói tập", name() + ", " + months() + " tháng, " + gym.desktop.Money.vnd(price()), false);
             load();
         } catch (Exception e) {
             app.error(e);
@@ -210,11 +210,11 @@ public class PackagesForm extends javax.swing.JPanel {
     }
 
     private void load() {
-        javax.swing.table.DefaultTableModel m = model("Mã", "Tên gói", "Số tháng", "Giá (nghìn đồng)", "Trạng thái");
+        javax.swing.table.DefaultTableModel m = model("Mã", "Tên gói", "Số tháng", "Giá (VNĐ)", "Trạng thái");
         try {
             rows = app.db.allPackages();
             for (Database.GymPackage p : rows) {
-                m.addRow(new Object[]{p.id(), p.name(), p.months(), p.price(), p.active() ? "Đang bán" : "Ngừng bán"});
+                m.addRow(new Object[]{p.id(), p.name(), p.months(), gym.desktop.Money.group(p.price()), p.active() ? "Đang bán" : "Ngừng bán"});
             }
         } catch (Exception e) {
             app.error(e);

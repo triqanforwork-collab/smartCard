@@ -21,14 +21,14 @@ import java.sql.SQLException;
 /** Cửa sổ chính: chứa các màn hình, chuyển màn hình bằng go(tên). */
 public class MainFrame extends JFrame {
     public static final String CONNECT = "Kết nối thẻ", PIN = "Nhập mã PIN", INIT = "Khởi tạo thẻ",
-            INFO = "Thông tin hội viên", CHANGE_PIN = "Đổi mã PIN", UNBLOCK = "Mở khóa thẻ / Đặt lại PIN",
+            INFO = "Thông tin hội viên", EDIT_INFO = "Đổi thông tin", CHANGE_PIN = "Đổi mã PIN",
             TOPUP = "Nạp tiền", PAY = "Gia hạn gói tập", HISTORY = "Lịch sử giao dịch", MEMBERS = "Danh sách hội viên",
-            ADMIN_LOGIN = "Đăng nhập Admin", ADMIN_HOME = "Quản trị", CHECKIN = "Check-in",
+            ADMIN_LOGIN = "Đăng nhập Admin", ADMIN_REGISTER = "Đăng ký Admin", ADMIN_HOME = "Quản trị", CHECKIN = "Check-in",
             LOGS = "Nhật ký hoạt động", PACKAGES = "Quản lý gói tập", ADMIN_PASSWORD = "Đổi mật khẩu Admin",
             ADMIN_PIN = "Đổi PIN Admin";
 
     /** Các màn chỉ dành cho Admin: tự đăng xuất Admin thì rời khỏi các màn này. */
-    static final java.util.Set<String> ADMIN_SCREENS = java.util.Set.of(INIT, UNBLOCK, TOPUP, MEMBERS, ADMIN_HOME,
+    static final java.util.Set<String> ADMIN_SCREENS = java.util.Set.of(INIT, TOPUP, MEMBERS, ADMIN_HOME,
             LOGS, PACKAGES, ADMIN_PASSWORD, HISTORY, ADMIN_PIN);
     /** Không thao tác chuột / bàn phím quá số phút này thì tự đăng xuất Admin. */
     public static final int ADMIN_IDLE_MINUTES = 5;
@@ -67,8 +67,8 @@ public class MainFrame extends JFrame {
 
         // Mỗi màn là một JPanel Form (kéo thả), tự gọi setName(tên màn) trong constructor (xem PinForm).
         JPanel[] screens = {new ConnectForm(this), new PinForm(this), new InitCardForm(this),
-                new InfoForm(this), new ChangePinForm(this), new UnblockForm(this), new TopUpForm(this),
-                new PayForm(this), new HistoryForm(this), new MembersForm(this), new AdminLoginForm(this),
+                new InfoForm(this), new EditInfoForm(this), new ChangePinForm(this), new TopUpForm(this),
+                new PayForm(this), new HistoryForm(this), new MembersForm(this), new AdminLoginForm(this), new AdminRegisterForm(this),
                 new AdminHomeForm(this), new CheckInForm(this), new LogsForm(this), new PackagesForm(this),
                 new AdminPasswordForm(this), new AdminPinForm(this)};
         for (JPanel s : screens) root.add(s, s.getName());

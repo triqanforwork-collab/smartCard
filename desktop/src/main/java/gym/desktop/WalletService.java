@@ -102,7 +102,7 @@ public class WalletService {
         boolean sameRequest = Arrays.equals(Arrays.copyOfRange(d, 1, 5), CardService.int4(amount))
                 && Arrays.equals(Arrays.copyOfRange(d, 5, 21), nonce);
         if (!sameRequest || !MemberService.verify(key, d, r.signature())) {
-            db.log(maHV, type + ": chữ ký không hợp lệ", "Giao dịch " + amount + " nghìn đồng không được ghi nhận", true);
+            db.log(maHV, type + ": chữ ký không hợp lệ", "Giao dịch " + Money.vnd(amount) + " không được ghi nhận", true);
             throw new CardService.CardError(0, "Chữ ký giao dịch không hợp lệ, giao dịch không được ghi nhận");
         }
         if (r.txCount() <= db.lastTxCount(maHV)) {
@@ -110,6 +110,6 @@ public class WalletService {
             throw new CardService.CardError(0, "Số thứ tự giao dịch " + r.txCount() + " đã được ghi trước đó (giao dịch bị gửi lại?)");
         }
         db.addTransaction(maHV, type, amount, r.balance(), r.txCount(), note, nonce, r.signature(), true);
-        db.log(maHV, type, amount + " nghìn đồng, số dư " + r.balance(), false);
+        db.log(maHV, type, Money.vnd(amount) + ", số dư " + Money.vnd(r.balance()), false);
     }
 }

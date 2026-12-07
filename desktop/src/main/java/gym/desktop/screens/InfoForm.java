@@ -5,12 +5,11 @@ import gym.desktop.MemberInfo;
 import javax.swing.JOptionPane;
 
 /**
- * Xem và sửa thông tin hội viên (đọc từ thẻ mỗi lần mở màn hình).
+ * Xem thông tin hội viên (đọc từ thẻ mỗi lần mở màn hình). Sửa họ tên, ngày sinh, SĐT, ảnh ở màn Đổi thông tin.
  * Gói tập và hạn gói chỉ đổi khi thanh toán gia hạn, nên không cho sửa tay.
  */
 public class InfoForm extends javax.swing.JPanel {
     private final MainFrame app;
-    private byte[] newPhoto;
 
     public InfoForm(MainFrame app) {
         this.app = app;
@@ -43,13 +42,12 @@ public class InfoForm extends javax.swing.JPanel {
         lblBalance = new javax.swing.JLabel();
         txtBalance = new javax.swing.JTextField();
         lblPhoto = new javax.swing.JLabel();
-        btnPhoto = new javax.swing.JButton();
         btnLogout = new javax.swing.JButton();
         btnChangePin = new javax.swing.JButton();
         btnHistory = new javax.swing.JButton();
         btnTopUp = new javax.swing.JButton();
         btnPay = new javax.swing.JButton();
-        btnSave = new javax.swing.JButton();
+        btnEdit = new javax.swing.JButton();
 
         addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -66,9 +64,15 @@ public class InfoForm extends javax.swing.JPanel {
 
         lblHoTen.setText("Họ tên");
 
+        txtHoTen.setEditable(false);
+
         lblNgaySinh.setText("Ngày sinh (dd/mm/yyyy)");
 
+        txtNgaySinh.setEditable(false);
+
         lblSdt.setText("Số điện thoại");
+
+        txtSdt.setEditable(false);
 
         lblGoiTap.setText("Gói tập");
 
@@ -78,20 +82,13 @@ public class InfoForm extends javax.swing.JPanel {
 
         txtHanGoi.setEditable(false);
 
-        lblBalance.setText("Số dư (nghìn đồng)");
+        lblBalance.setText("Số dư");
 
         txtBalance.setEditable(false);
 
         lblPhoto.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(204, 204, 204)));
         lblPhoto.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
         lblPhoto.setText("Chưa có ảnh");
-
-        btnPhoto.setText("Đổi ảnh");
-        btnPhoto.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnPhotoActionPerformed(evt);
-            }
-        });
 
         btnLogout.setText("Đăng xuất");
         btnLogout.addActionListener(new java.awt.event.ActionListener() {
@@ -128,10 +125,10 @@ public class InfoForm extends javax.swing.JPanel {
             }
         });
 
-        btnSave.setText("Lưu thay đổi");
-        btnSave.addActionListener(new java.awt.event.ActionListener() {
+        btnEdit.setText("Đổi thông tin");
+        btnEdit.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnSaveActionPerformed(evt);
+                btnEditActionPerformed(evt);
             }
         });
 
@@ -163,8 +160,7 @@ public class InfoForm extends javax.swing.JPanel {
                             .addComponent(txtBalance, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE))))
                 .addGap(24, 24, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(24, 24, 24))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addGap(0, 0, Short.MAX_VALUE)
@@ -178,7 +174,7 @@ public class InfoForm extends javax.swing.JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnPay)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnSave)
+                .addComponent(btnEdit)
                 .addGap(24, 24, 24))
         );
         layout.setVerticalGroup(
@@ -217,9 +213,7 @@ public class InfoForm extends javax.swing.JPanel {
                             .addComponent(lblBalance)
                             .addComponent(txtBalance, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addGroup(layout.createSequentialGroup()
-                        .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)
-                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btnPhoto)))
+                        .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)))
                 .addGap(24, 24, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnLogout)
@@ -227,7 +221,7 @@ public class InfoForm extends javax.swing.JPanel {
                     .addComponent(btnHistory)
                     .addComponent(btnTopUp)
                     .addComponent(btnPay)
-                    .addComponent(btnSave))
+                    .addComponent(btnEdit))
                 .addGap(20, 20, 20))
         );
     }
@@ -237,28 +231,15 @@ public class InfoForm extends javax.swing.JPanel {
         fill(new MemberInfo());   // xoá dữ liệu cũ trước khi đọc thẻ
         txtBalance.setText("");
         MainFrame.showPhoto(lblPhoto, null);
-        newPhoto = null;
         try {
             app.member = app.card.getInfo();
             fill(app.member);
-            txtBalance.setText(String.valueOf(app.wallet.balance().balance()));
+            txtBalance.setText(gym.desktop.Money.vnd(app.wallet.balance().balance()));
             MainFrame.showPhoto(lblPhoto, app.card.getPhoto());
         } catch (Exception e) {
             app.error(e);
         }
     }//GEN-LAST:event_formComponentShown
-
-    private void btnPhotoActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPhotoActionPerformed
-        try {
-            byte[] b = MainFrame.chooseImage(this);
-            if (b != null) {
-                newPhoto = b;
-                MainFrame.showPhoto(lblPhoto, b);
-            }
-        } catch (Exception e) {
-            app.error(e);
-        }
-    }//GEN-LAST:event_btnPhotoActionPerformed
 
     private void btnLogoutActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogoutActionPerformed
         app.logout();
@@ -291,41 +272,9 @@ public class InfoForm extends javax.swing.JPanel {
         app.go(MainFrame.PAY);
     }//GEN-LAST:event_btnPayActionPerformed
 
-    private void btnSaveActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnSaveActionPerformed
-        try {
-            MemberInfo m = member();
-            m.validate();
-            app.members.updateInfo(m);   // ghi lên thẻ và cập nhật CSDL
-            app.member = m;
-            if (newPhoto != null) {
-                app.card.setPhoto(newPhoto);
-                if (!app.card.isVirtual()) {
-                    var vc = app.db.virtualCardByMember(m.maHV);
-                    if (vc != null) {
-                        vc.photoBytes = newPhoto.clone();
-                        app.db.saveVirtualCard(vc);
-                        app.card.notifyVirtualChanged();
-                    }
-                }
-            }
-            newPhoto = null;
-            JOptionPane.showMessageDialog(this, "Đã lưu thông tin lên thẻ");
-        } catch (Exception e) {
-            app.error(e);
-        }
-    }//GEN-LAST:event_btnSaveActionPerformed
-
-    /** Gom 6 ô thông tin thành MemberInfo. */
-    private MemberInfo member() {
-        MemberInfo m = new MemberInfo();
-        m.maHV = txtMaHV.getText().trim();
-        m.hoTen = txtHoTen.getText().trim();
-        m.ngaySinh = txtNgaySinh.getText().trim();
-        m.sdt = txtSdt.getText().trim();
-        m.goiTap = txtGoiTap.getText().trim();
-        m.hanGoi = txtHanGoi.getText().trim();
-        return m;
-    }
+    private void btnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditActionPerformed
+        app.go(MainFrame.EDIT_INFO);
+    }//GEN-LAST:event_btnEditActionPerformed
 
     private void fill(MemberInfo m) {
         txtMaHV.setText(m.maHV);
@@ -339,11 +288,10 @@ public class InfoForm extends javax.swing.JPanel {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnChangePin;
+    private javax.swing.JButton btnEdit;
     private javax.swing.JButton btnHistory;
     private javax.swing.JButton btnLogout;
     private javax.swing.JButton btnPay;
-    private javax.swing.JButton btnPhoto;
-    private javax.swing.JButton btnSave;
     private javax.swing.JButton btnTopUp;
     private javax.swing.JLabel lblBalance;
     private javax.swing.JLabel lblGoiTap;

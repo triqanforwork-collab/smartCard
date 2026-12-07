@@ -52,7 +52,7 @@ public class PayForm extends javax.swing.JPanel {
 
         txtMember.setEditable(false);
 
-        lblBalance.setText("Số dư hiện tại (nghìn đồng)");
+        lblBalance.setText("Số dư hiện tại");
 
         txtBalance.setEditable(false);
 
@@ -160,7 +160,7 @@ public class PayForm extends javax.swing.JPanel {
             long bal = app.wallet.balance().balance();
             if (bal < pkg.price()) {
                 int qr = JOptionPane.showConfirmDialog(this,
-                        "Số dư trên thẻ (" + bal + " nghìn) chưa đủ để mua " + pkg.name() + " (" + pkg.price() + " nghìn).\n"
+                        "Số dư trên thẻ (" + gym.desktop.Money.vnd(bal) + ") chưa đủ để mua " + pkg.name() + " (" + gym.desktop.Money.vnd(pkg.price()) + ").\n"
                                 + "Bạn có muốn quét mã QR thanh toán để tự động nạp và gia hạn gói luôn không?",
                         "Số dư chưa đủ", JOptionPane.YES_NO_OPTION);
                 if (qr == JOptionPane.YES_OPTION && QrPayDialog.open(app, this, pkg)) {
@@ -168,7 +168,7 @@ public class PayForm extends javax.swing.JPanel {
                 }
                 return;
             }
-            if (JOptionPane.showConfirmDialog(this, "Thanh toán " + pkg.price() + " nghìn đồng cho " + pkg.name() + "?",
+            if (JOptionPane.showConfirmDialog(this, "Thanh toán " + gym.desktop.Money.vnd(pkg.price()) + " cho " + pkg.name() + "?",
                     "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.member = app.wallet.payPackage(app.member, pkg);
             refresh();
@@ -184,7 +184,7 @@ public class PayForm extends javax.swing.JPanel {
         txtCurPackage.setText(app.member.goiTap);
         txtExpiry.setText(app.member.hanGoi);
         try {
-            txtBalance.setText(String.valueOf(app.wallet.balance().balance()));
+            txtBalance.setText(gym.desktop.Money.vnd(app.wallet.balance().balance()));
             packages = app.db.packages();   // chỉ các gói đang bán
             cboPackage.removeAllItems();
             for (Database.GymPackage p : packages) cboPackage.addItem(p.toString());

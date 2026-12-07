@@ -18,12 +18,8 @@ final class Input {
         return p;
     }
 
-    /** Số tiền nghìn đồng: số nguyên dương, tối đa 100 triệu đồng mỗi lần. */
+    /** Số tiền nhập theo VNĐ, trả về nghìn đồng (đơn vị lưu trên thẻ / CSDL). Xem Money.parseVnd. */
     static long amount(JTextField field) {
-        String s = field.getText().trim().replace(".", "").replace(",", "");
-        if (!s.matches("\\d{1,6}") || Long.parseLong(s) == 0) {
-            throw new IllegalArgumentException("Số tiền phải là số nguyên từ 1 đến 100000 (nghìn đồng)");
-        }
-        return Long.parseLong(s);
+        return gym.desktop.Money.parseVnd(field.getText());
     }
 }

@@ -31,6 +31,8 @@
                       <Group type="103" groupAlignment="0" attributes="0">
                           <Component id="txtSearch" min="-2" pref="280" max="-2" attributes="0"/>
                       </Group>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="btnSearch" min="-2" max="-2" attributes="0"/>
                   </Group>
                   <Component id="scrTable" pref="820" max="32767" attributes="0"/>
               </Group>
@@ -48,7 +50,9 @@
               <EmptySpace max="-2" attributes="0"/>
               <Component id="btnReissue" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
-              <Component id="btnSearch" min="-2" max="-2" attributes="0"/>
+              <Component id="btnUnblock" min="-2" max="-2" attributes="0"/>
+              <EmptySpace max="-2" attributes="0"/>
+              <Component id="btnResetPin" min="-2" max="-2" attributes="0"/>
               <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
           </Group>
       </Group>
@@ -62,6 +66,7 @@
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component alignment="3" id="lblSearch" min="-2" max="-2" attributes="0"/>
                   <Component alignment="3" id="txtSearch" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="3" id="btnSearch" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
               <Component id="scrTable" pref="300" max="32767" attributes="0"/>
@@ -72,7 +77,8 @@
                   <Component alignment="3" id="btnLost" min="-2" max="-2" attributes="0"/>
                   <Component alignment="3" id="btnBroken" min="-2" max="-2" attributes="0"/>
                   <Component alignment="3" id="btnReissue" min="-2" max="-2" attributes="0"/>
-                  <Component alignment="3" id="btnSearch" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="3" id="btnUnblock" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="3" id="btnResetPin" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace min="-2" pref="20" max="-2" attributes="0"/>
           </Group>
@@ -144,6 +150,22 @@
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnReissueActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="btnUnblock">
+      <Properties>
+        <Property name="text" type="java.lang.String" value="Mở khóa thẻ"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnUnblockActionPerformed"/>
+      </Events>
+    </Component>
+    <Component class="javax.swing.JButton" name="btnResetPin">
+      <Properties>
+        <Property name="text" type="java.lang.String" value="Đổi PIN"/>
+      </Properties>
+      <Events>
+        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnResetPinActionPerformed"/>
       </Events>
     </Component>
     <Component class="javax.swing.JButton" name="btnSearch">

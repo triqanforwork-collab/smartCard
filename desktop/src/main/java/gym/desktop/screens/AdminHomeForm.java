@@ -77,7 +77,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
 
         txtExpiring.setEditable(false);
 
-        lblTopUp.setText("Tiền nạp tháng này (nghìn đồng)");
+        lblTopUp.setText("Tiền nạp tháng này");
 
         txtTopUp.setEditable(false);
 
@@ -95,14 +95,14 @@ public class AdminHomeForm extends javax.swing.JPanel {
 
         scrTable.setViewportView(tblExpiring);
 
-        btnBack.setText("Về màn Kết nối");
+        btnBack.setText("Quay lại");
         btnBack.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBackActionPerformed(evt);
             }
         });
 
-        btnLogout.setText("Đăng xuất Admin");
+        btnLogout.setText("Đăng xuất");
         btnLogout.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnLogoutActionPerformed(evt);
@@ -258,7 +258,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
             txtMembers.setText(s.members() + "  (" + s.active() + " / " + s.expired() + " / " + s.noPackage() + ")");
             txtWaiting.setText((s.lostCards() + s.brokenCards()) + "  (" + s.lostCards() + " / " + s.brokenCards() + ")");
             txtExpiring.setText(String.valueOf(s.expiringSoon()));
-            txtTopUp.setText(String.valueOf(s.topUpThisMonth()));
+            txtTopUp.setText(gym.desktop.Money.vnd(s.topUpThisMonth()));
             txtCheckIns.setText(String.valueOf(s.checkInsToday()));
             txtInside.setText(s.inside() + " người");
             txtWarnings.setText(String.valueOf(s.warningsToday()));

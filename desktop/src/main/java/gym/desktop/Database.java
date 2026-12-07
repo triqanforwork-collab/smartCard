@@ -33,7 +33,7 @@ public class Database implements AutoCloseable {
     public record GymPackage(int id, String name, int months, long price, boolean active) {
         @Override
         public String toString() {
-            return name + " – " + price + " nghìn đồng";
+            return name + " – " + Money.vnd(price);
         }
     }
 

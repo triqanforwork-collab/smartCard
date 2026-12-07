@@ -92,12 +92,12 @@ public class QrPayDialog extends JDialog {
         long curBal = app.wallet.balance().balance();
         g.gridx = 0; g.gridy = 0; form.add(new JLabel("Hội viên:"), g);
         g.gridx = 1; g.gridwidth = 2;
-        JLabel lblMem = new JLabel(app.member.maHV + " – " + app.member.hoTen + " (Số dư: " + curBal + " nghìn)");
+        JLabel lblMem = new JLabel(app.member.maHV + " – " + app.member.hoTen + " (Số dư: " + gym.desktop.Money.vnd(curBal) + ")");
         lblMem.setFont(lblMem.getFont().deriveFont(Font.BOLD));
         form.add(lblMem, g);
 
         g.gridwidth = 1;
-        g.gridx = 0; g.gridy = 1; form.add(new JLabel("Số tiền nạp (nghìn đ):"), g);
+        g.gridx = 0; g.gridy = 1; form.add(new JLabel("Số tiền nạp (VNĐ):"), g);
         g.gridx = 1; form.add(txtAmount, g);
         g.gridx = 2; form.add(btnGen, g);
 
@@ -107,7 +107,7 @@ public class QrPayDialog extends JDialog {
             Object sel = cboPkg.getSelectedItem();
             if (sel instanceof Database.GymPackage p && txtAmount.getText().isBlank()) {
                 long need = Math.max(1, p.price() - curBal);
-                txtAmount.setText(String.valueOf(need));
+                txtAmount.setText(gym.desktop.Money.group(need));
             }
         });
         g.gridx = 0; g.gridy = 2; form.add(new JLabel("Tự cập nhật gói:"), g);
@@ -159,7 +159,7 @@ public class QrPayDialog extends JDialog {
         if (initialPkg != null) {
             cboPkg.setSelectedItem(initialPkg);
             long need = Math.max(1, initialPkg.price() - curBal);
-            txtAmount.setText(String.valueOf(need));
+            txtAmount.setText(gym.desktop.Money.group(need));
             generateQr();
         }
     }
@@ -226,18 +226,18 @@ public class QrPayDialog extends JDialog {
             CardService.TxResult r = app.wallet.topUp(app.member.maHV, currentOrder.amount, adminPin, app::askSecret);
             StringBuilder msg = new StringBuilder();
             msg.append("Thanh toán QR thành công!\n")
-                    .append("• Đã nạp: ").append(currentOrder.amount).append(" nghìn đồng\n")
-                    .append("• Số dư hiện tại: ").append(r.balance()).append(" nghìn đồng");
+                    .append("• Đã nạp: ").append(gym.desktop.Money.vnd(currentOrder.amount)).append("\n")
+                    .append("• Số dư hiện tại: ").append(gym.desktop.Money.vnd(r.balance()));
 
             if (targetPkg != null) {
                 if (r.balance() >= targetPkg.price()) {
                     app.member = app.wallet.payPackage(app.member, targetPkg);
                     msg.append("\n• Đã tự động gia hạn: ").append(targetPkg.name())
                             .append("\n• Hạn gói mới: ").append(app.member.hanGoi)
-                            .append("\n• Số dư còn lại: ").append(app.wallet.balance().balance()).append(" nghìn đồng");
+                            .append("\n• Số dư còn lại: ").append(gym.desktop.Money.vnd(app.wallet.balance().balance()));
                 } else {
-                    msg.append("\n• Số dư (").append(r.balance()).append(") chưa đủ để mua ")
-                            .append(targetPkg.name()).append(" (").append(targetPkg.price()).append(" nghìn đồng).");
+                    msg.append("\n• Số dư (").append(gym.desktop.Money.vnd(r.balance())).append(") chưa đủ để mua ")
+                            .append(targetPkg.name()).append(" (").append(gym.desktop.Money.vnd(targetPkg.price())).append(").");
                 }
             }
             succeeded = true;

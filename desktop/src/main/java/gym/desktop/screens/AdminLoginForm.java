@@ -4,8 +4,8 @@ import gym.desktop.MainFrame;
 import javax.swing.JOptionPane;
 
 /**
- * Đăng nhập Admin cho phần mềm. Lần đầu (CSDL chưa có Admin) thì tạo tài khoản và đặt PIN Admin chung
- * của phòng gym. Mật khẩu, PIN Admin, mã khôi phục lưu trong CSDL dạng băm PBKDF2-HMAC-SHA256 có salt.
+ * Đăng nhập Admin cho phần mềm. Chưa có tài khoản Admin thì bấm Đăng ký (màn AdminRegisterForm).
+ * Mật khẩu, PIN Admin, mã khôi phục lưu trong CSDL dạng băm PBKDF2-HMAC-SHA256 có salt.
  * Quên mật khẩu: nhập mã khôi phục (nhận khi tạo tài khoản) để đặt mật khẩu mới.
  */
 public class AdminLoginForm extends javax.swing.JPanel {
@@ -31,16 +31,10 @@ public class AdminLoginForm extends javax.swing.JPanel {
         txtUser = new javax.swing.JTextField();
         lblPassword = new javax.swing.JLabel();
         txtPassword = new javax.swing.JPasswordField();
-        lblPassword2 = new javax.swing.JLabel();
-        txtPassword2 = new javax.swing.JPasswordField();
-        lblAdminPin = new javax.swing.JLabel();
-        txtAdminPin = new javax.swing.JPasswordField();
-        lblAdminPin2 = new javax.swing.JLabel();
-        txtAdminPin2 = new javax.swing.JPasswordField();
         lblStatus = new javax.swing.JLabel();
         btnBack = new javax.swing.JButton();
         btnForgot = new javax.swing.JButton();
-        btnCreate = new javax.swing.JButton();
+        btnRegister = new javax.swing.JButton();
         btnLogin = new javax.swing.JButton();
 
         addComponentListener(new java.awt.event.ComponentAdapter() {
@@ -55,12 +49,6 @@ public class AdminLoginForm extends javax.swing.JPanel {
         lblUser.setText("Tên đăng nhập");
 
         lblPassword.setText("Mật khẩu");
-
-        lblPassword2.setText("Nhập lại mật khẩu (khi tạo)");
-
-        lblAdminPin.setText("PIN Admin phòng gym (khi tạo)");
-
-        lblAdminPin2.setText("Nhập lại PIN Admin (khi tạo)");
 
         lblStatus.setText(" ");
 
@@ -78,10 +66,10 @@ public class AdminLoginForm extends javax.swing.JPanel {
             }
         });
 
-        btnCreate.setText("Tạo tài khoản");
-        btnCreate.addActionListener(new java.awt.event.ActionListener() {
+        btnRegister.setText("Đăng ký");
+        btnRegister.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnCreateActionPerformed(evt);
+                btnRegisterActionPerformed(evt);
             }
         });
 
@@ -103,17 +91,11 @@ public class AdminLoginForm extends javax.swing.JPanel {
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(lblUser)
-                            .addComponent(lblPassword)
-                            .addComponent(lblPassword2)
-                            .addComponent(lblAdminPin)
-                            .addComponent(lblAdminPin2))
+                            .addComponent(lblPassword))
                         .addGap(18, 18, 18)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(txtUser, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtPassword2, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtAdminPin, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtAdminPin2, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addComponent(lblStatus))
                 .addGap(24, 24, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
@@ -122,7 +104,7 @@ public class AdminLoginForm extends javax.swing.JPanel {
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnForgot)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnCreate)
+                .addComponent(btnRegister)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnLogin)
                 .addGap(24, 24, 24))
@@ -140,25 +122,13 @@ public class AdminLoginForm extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblPassword)
                     .addComponent(txtPassword, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblPassword2)
-                    .addComponent(txtPassword2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblAdminPin)
-                    .addComponent(txtAdminPin, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblAdminPin2)
-                    .addComponent(txtAdminPin2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(12, 12, 12)
                 .addComponent(lblStatus)
                 .addGap(24, 24, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnBack)
                     .addComponent(btnForgot)
-                    .addComponent(btnCreate)
+                    .addComponent(btnRegister)
                     .addComponent(btnLogin))
                 .addGap(20, 20, 20))
         );
@@ -168,13 +138,10 @@ public class AdminLoginForm extends javax.swing.JPanel {
     private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
         try {
             boolean has = app.db.hasAdmin();
-            btnCreate.setEnabled(!has);
+            btnRegister.setEnabled(!has);
             btnForgot.setEnabled(has);
-            txtPassword2.setEnabled(!has);
-            txtAdminPin.setEnabled(!has);
-            txtAdminPin2.setEnabled(!has);
             lblStatus.setText(has ? "Nhập tài khoản Admin để dùng các chức năng quản trị."
-                    : "Chưa có tài khoản Admin. Tạo tài khoản đầu tiên (mật khẩu ít nhất 6 ký tự) và PIN Admin chung (4–8 chữ số).");
+                    : "Chưa có tài khoản Admin. Bấm Đăng ký để tạo tài khoản đầu tiên.");
         } catch (Exception e) {
             app.error(e);
         }
@@ -192,31 +159,10 @@ public class AdminLoginForm extends javax.swing.JPanel {
         }
     }//GEN-LAST:event_btnForgotActionPerformed
 
-    private void btnCreateActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCreateActionPerformed
-        try {
-            String user = txtUser.getText().trim();
-            char[] pass = txtPassword.getPassword();
-            if (!user.matches("[A-Za-z0-9_]{3,20}")) throw new IllegalArgumentException("Tên đăng nhập gồm 3–20 chữ cái, số hoặc _");
-            if (pass.length < 6) throw new IllegalArgumentException("Mật khẩu phải có ít nhất 6 ký tự");
-            if (!java.util.Arrays.equals(pass, txtPassword2.getPassword())) throw new IllegalArgumentException("Hai ô mật khẩu không khớp nhau");
-            String adminPin = Input.pin(txtAdminPin, txtAdminPin2, "PIN Admin");
-            if (app.db.hasAdmin()) throw new IllegalStateException("Đã có tài khoản Admin");
-            String code = app.db.createAdmin(user, pass);
-            app.setAdmin(user);
-            app.db.log(null, "Tạo tài khoản Admin", user, false);
-            if (app.db.adminPinVersion() == 0) {
-                app.db.setAdminPin(adminPin);
-                app.db.log(null, "Đặt PIN Admin của phòng gym", "Phiên bản 1", false);
-            }
-            JOptionPane.showMessageDialog(this, "Đã tạo tài khoản Admin " + user + " và đặt PIN Admin của phòng gym.");
-            app.showRecoveryCode(user, code);
-            app.go(MainFrame.ADMIN_HOME);
-        } catch (Exception e) {
-            app.error(e);
-        } finally {
-            clear();
-        }
-    }//GEN-LAST:event_btnCreateActionPerformed
+    private void btnRegisterActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRegisterActionPerformed
+        txtPassword.setText("");
+        app.go(MainFrame.ADMIN_REGISTER);
+    }//GEN-LAST:event_btnRegisterActionPerformed
 
     private void btnLoginActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLoginActionPerformed
         try {
@@ -232,16 +178,9 @@ public class AdminLoginForm extends javax.swing.JPanel {
         } catch (Exception e) {
             app.error(e);
         } finally {
-            clear();
+            txtPassword.setText("");
         }
     }//GEN-LAST:event_btnLoginActionPerformed
-
-    private void clear() {
-        txtPassword.setText("");
-        txtPassword2.setText("");
-        txtAdminPin.setText("");
-        txtAdminPin2.setText("");
-    }
 
     /** Quên mật khẩu: đúng mã khôi phục thì đặt mật khẩu mới, cấp mã khôi phục mới (mã cũ hết hiệu lực). */
     private void forgot() throws Exception {
@@ -270,20 +209,14 @@ public class AdminLoginForm extends javax.swing.JPanel {
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
     private javax.swing.JButton btnBack;
-    private javax.swing.JButton btnCreate;
     private javax.swing.JButton btnForgot;
     private javax.swing.JButton btnLogin;
-    private javax.swing.JLabel lblAdminPin;
-    private javax.swing.JLabel lblAdminPin2;
+    private javax.swing.JButton btnRegister;
     private javax.swing.JLabel lblPassword;
-    private javax.swing.JLabel lblPassword2;
     private javax.swing.JLabel lblStatus;
     private javax.swing.JLabel lblTitle;
     private javax.swing.JLabel lblUser;
-    private javax.swing.JPasswordField txtAdminPin;
-    private javax.swing.JPasswordField txtAdminPin2;
     private javax.swing.JPasswordField txtPassword;
-    private javax.swing.JPasswordField txtPassword2;
     private javax.swing.JTextField txtUser;
     // End of variables declaration//GEN-END:variables
 

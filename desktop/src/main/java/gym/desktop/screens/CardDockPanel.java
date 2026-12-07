@@ -133,7 +133,7 @@ public class CardDockPanel extends JPanel {
             subText = "Bị khóa PIN (cần Admin mở khóa)";
             subColor = new Color(190, 0, 0);
         } else {
-            subText = "Số dư: " + vc.balance + " nghìn | GD: " + vc.txCount;
+            subText = "Số dư: " + gym.desktop.Money.vnd(vc.balance) + " | GD: " + vc.txCount;
             subColor = new Color(0, 110, 40);
         }
         JLabel sub = new JLabel(subText);
@@ -177,7 +177,8 @@ public class CardDockPanel extends JPanel {
         try {
             app.virtualCards.insert(vc);
             app.activeReader = CardService.VIRTUAL_READER;
-            if (MainFrame.CHECKIN.equals(app.currentScreen())) {
+            // Check-in tự quẹt; Danh sách hội viên: nhân viên cắm thẻ để Mở khóa / Đổi PIN, không chuyển sang màn Nhập PIN
+            if (MainFrame.CHECKIN.equals(app.currentScreen()) || MainFrame.MEMBERS.equals(app.currentScreen())) {
                 return;
             }
             if (MainFrame.CONNECT.equals(app.currentScreen())) {
@@ -207,6 +208,7 @@ public class CardDockPanel extends JPanel {
         if (!MainFrame.CHECKIN.equals(app.currentScreen())
                 && !MainFrame.ADMIN_HOME.equals(app.currentScreen())
                 && !MainFrame.ADMIN_LOGIN.equals(app.currentScreen())
+                && !MainFrame.ADMIN_REGISTER.equals(app.currentScreen())
                 && !MainFrame.MEMBERS.equals(app.currentScreen())
                 && !MainFrame.PACKAGES.equals(app.currentScreen())
                 && !MainFrame.LOGS.equals(app.currentScreen())

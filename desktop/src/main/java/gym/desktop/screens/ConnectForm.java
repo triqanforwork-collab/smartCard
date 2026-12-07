@@ -189,9 +189,12 @@ public class ConnectForm extends javax.swing.JPanel {
                     ? "Không thấy đầu đọc nào. Hãy bấm Run trong JCIDE (đã tick Enable PCSC Interface) rồi bấm Làm mới."
                     : "Bấm Cắm thẻ ở Khay bên phải (hoặc chọn đầu đọc JCIDE) rồi bấm Kết nối / Check-in.";
         }
-        if (app.admin != null) s += "   Admin đang đăng nhập: " + app.admin;
-        if (app.reissue != null) s += "   Đang cấp lại thẻ cho " + app.reissue.maHV + ": cắm thẻ trắng rồi bấm Kết nối.";
-        lblStatus.setText(s);
+        java.util.List<String> lines = new java.util.ArrayList<>(java.util.List.of(s));
+        if (app.admin != null) lines.add("Admin đang đăng nhập: " + app.admin);
+        if (app.reissue != null) lines.add("Đang cấp lại thẻ cho " + app.reissue.maHV + ": cắm thẻ trắng rồi bấm Kết nối.");
+        // Mỗi ý một dòng: một dòng dài không xuống dòng sẽ đẩy các nút bên dưới ra ngoài màn hình
+        lblStatus.setText("<html>" + lines.stream().map(l -> l.replace("&", "&amp;").replace("<", "&lt;"))
+                .collect(java.util.stream.Collectors.joining("<br>")) + "</html>");
     }
 
 

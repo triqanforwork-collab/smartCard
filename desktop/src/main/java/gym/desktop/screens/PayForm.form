@@ -113,7 +113,7 @@
     </Component>
     <Component class="javax.swing.JLabel" name="lblBalance">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Số dư hiện tại (nghìn đồng)"/>
+        <Property name="text" type="java.lang.String" value="Số dư hiện tại"/>
       </Properties>
     </Component>
     <Component class="javax.swing.JTextField" name="txtBalance">
