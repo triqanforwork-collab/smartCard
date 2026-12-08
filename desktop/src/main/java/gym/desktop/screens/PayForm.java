@@ -14,6 +14,7 @@ public class PayForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.PAY);
+        gym.desktop.Ui.primary(btnPay);
     }
 
     /** This method is called from within the constructor to

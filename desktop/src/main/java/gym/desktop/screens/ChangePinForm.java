@@ -11,6 +11,7 @@ public class ChangePinForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.CHANGE_PIN);
+        gym.desktop.Ui.primary(btnChange);
     }
 
     /** This method is called from within the constructor to

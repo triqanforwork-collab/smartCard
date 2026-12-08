@@ -14,6 +14,7 @@ public class ConnectForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.CONNECT);
+        gym.desktop.Ui.primary(btnConnect);
         if (app.virtualCards != null) {
             app.virtualCards.addListener(() -> javax.swing.SwingUtilities.invokeLater(this::refresh));
         }

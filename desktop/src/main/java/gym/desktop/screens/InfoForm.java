@@ -15,6 +15,29 @@ public class InfoForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.INFO);
+        gym.desktop.Ui.primary(btnTopUp);
+        styleCard();
+    }
+
+    // ---------- Kiểu hồ sơ: giá trị hiện như chữ thường (không viền, không nền), chỉ ảnh có khung ----------
+
+    private void styleCard() {
+        for (javax.swing.JTextField f : new javax.swing.JTextField[]{txtMaHV, txtHoTen, txtNgaySinh, txtSdt, txtGoiTap, txtHanGoi, txtBalance}) {
+            f.setBorder(javax.swing.BorderFactory.createEmptyBorder());
+            f.setBackground(getBackground());
+            f.setFocusable(false);
+        }
+        for (javax.swing.JLabel l : new javax.swing.JLabel[]{lblMaHV, lblNgaySinh, lblSdt, lblGoiTap, lblHanGoi, lblBalance}) {
+            l.setForeground(gym.desktop.Ui.GRAY);
+        }
+    }
+
+    /** Ghi kèm "(còn hạn)" / "(hết hạn)" sau hạn gói; chỉ tô đỏ khi đã hết hạn. */
+    private void badgeExpiry(String hanGoi) {
+        java.time.LocalDate e = gym.desktop.Database.expiry(hanGoi);
+        boolean expired = e != null && e.isBefore(java.time.LocalDate.now());
+        txtHanGoi.setForeground(expired ? gym.desktop.Ui.RED : null);
+        txtHanGoi.setText(e == null ? "Chưa có gói" : hanGoi + (expired ? "  (hết hạn)" : "  (còn hạn)"));
     }
 
     /** This method is called from within the constructor to
@@ -29,7 +52,6 @@ public class InfoForm extends javax.swing.JPanel {
         lblTitle = new javax.swing.JLabel();
         lblMaHV = new javax.swing.JLabel();
         txtMaHV = new javax.swing.JTextField();
-        lblHoTen = new javax.swing.JLabel();
         txtHoTen = new javax.swing.JTextField();
         lblNgaySinh = new javax.swing.JLabel();
         txtNgaySinh = new javax.swing.JTextField();
@@ -41,6 +63,10 @@ public class InfoForm extends javax.swing.JPanel {
         txtHanGoi = new javax.swing.JTextField();
         lblBalance = new javax.swing.JLabel();
         txtBalance = new javax.swing.JTextField();
+        lblSection1 = new javax.swing.JLabel();
+        sep1 = new javax.swing.JSeparator();
+        lblSection2 = new javax.swing.JLabel();
+        sep2 = new javax.swing.JSeparator();
         lblPhoto = new javax.swing.JLabel();
         btnLogout = new javax.swing.JButton();
         btnChangePin = new javax.swing.JButton();
@@ -62,11 +88,10 @@ public class InfoForm extends javax.swing.JPanel {
 
         txtMaHV.setEditable(false);
 
-        lblHoTen.setText("Họ tên");
-
         txtHoTen.setEditable(false);
+        txtHoTen.setFont(new java.awt.Font("Segoe UI", 1, 18)); // NOI18N
 
-        lblNgaySinh.setText("Ngày sinh (dd/mm/yyyy)");
+        lblNgaySinh.setText("Ngày sinh");
 
         txtNgaySinh.setEditable(false);
 
@@ -78,13 +103,19 @@ public class InfoForm extends javax.swing.JPanel {
 
         txtGoiTap.setEditable(false);
 
-        lblHanGoi.setText("Hạn gói (dd/mm/yyyy)");
+        lblHanGoi.setText("Hạn gói");
 
         txtHanGoi.setEditable(false);
 
         lblBalance.setText("Số dư");
 
         txtBalance.setEditable(false);
+
+        lblSection1.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        lblSection1.setText("Thông tin cá nhân");
+
+        lblSection2.setFont(new java.awt.Font("Segoe UI", 1, 14)); // NOI18N
+        lblSection2.setText("Gói tập và số dư");
 
         lblPhoto.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(204, 204, 204)));
         lblPhoto.setHorizontalAlignment(javax.swing.SwingConstants.CENTER);
@@ -141,27 +172,33 @@ public class InfoForm extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblTitle)
                     .addGroup(layout.createSequentialGroup()
+                        .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 100, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(16, 16, 16)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblMaHV)
-                            .addComponent(lblHoTen)
+                            .addComponent(txtHoTen, javax.swing.GroupLayout.PREFERRED_SIZE, 360, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addGroup(layout.createSequentialGroup()
+                                .addComponent(lblMaHV)
+                                .addGap(8, 8, 8)
+                                .addComponent(txtMaHV, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                    .addComponent(lblSection1)
+                    .addComponent(sep1, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE)
+                    .addGroup(layout.createSequentialGroup()
+                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(lblNgaySinh)
                             .addComponent(lblSdt)
                             .addComponent(lblGoiTap)
                             .addComponent(lblHanGoi)
                             .addComponent(lblBalance))
-                        .addGap(18, 18, 18)
+                        .addGap(24, 24, 24)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(txtMaHV, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtHoTen, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtNgaySinh, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtSdt, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtGoiTap, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtHanGoi, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtBalance, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE))))
-                .addGap(24, 24, Short.MAX_VALUE)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 110, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(24, 24, 24))
+                            .addComponent(txtNgaySinh, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtSdt, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtGoiTap, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtHanGoi, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)
+                            .addComponent(txtBalance, javax.swing.GroupLayout.PREFERRED_SIZE, 300, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(lblSection2)
+                    .addComponent(sep2, javax.swing.GroupLayout.PREFERRED_SIZE, 600, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(24, 24, Short.MAX_VALUE))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addGap(0, 0, Short.MAX_VALUE)
                 .addComponent(btnLogout)
@@ -182,38 +219,44 @@ public class InfoForm extends javax.swing.JPanel {
             .addGroup(layout.createSequentialGroup()
                 .addGap(20, 20, 20)
                 .addComponent(lblTitle)
-                .addGap(24, 24, 24)
+                .addGap(20, 20, 20)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
+                    .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 120, javax.swing.GroupLayout.PREFERRED_SIZE)
                     .addGroup(layout.createSequentialGroup()
+                        .addGap(28, 28, 28)
+                        .addComponent(txtHoTen, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
+                        .addGap(6, 6, 6)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(lblMaHV)
-                            .addComponent(txtMaHV, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblHoTen)
-                            .addComponent(txtHoTen, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblNgaySinh)
-                            .addComponent(txtNgaySinh, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblSdt)
-                            .addComponent(txtSdt, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblGoiTap)
-                            .addComponent(txtGoiTap, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblHanGoi)
-                            .addComponent(txtHanGoi, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblBalance)
-                            .addComponent(txtBalance, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
-                    .addGroup(layout.createSequentialGroup()
-                        .addComponent(lblPhoto, javax.swing.GroupLayout.PREFERRED_SIZE, 130, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                            .addComponent(txtMaHV, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))))
+                .addGap(24, 24, 24)
+                .addComponent(lblSection1)
+                .addGap(4, 4, 4)
+                .addComponent(sep1, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblNgaySinh)
+                    .addComponent(txtNgaySinh, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(6, 6, 6)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblSdt)
+                    .addComponent(txtSdt, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(20, 20, 20)
+                .addComponent(lblSection2)
+                .addGap(4, 4, 4)
+                .addComponent(sep2, javax.swing.GroupLayout.PREFERRED_SIZE, 10, javax.swing.GroupLayout.PREFERRED_SIZE)
+                .addGap(4, 4, 4)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblGoiTap)
+                    .addComponent(txtGoiTap, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(6, 6, 6)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblHanGoi)
+                    .addComponent(txtHanGoi, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(6, 6, 6)
+                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
+                    .addComponent(lblBalance)
+                    .addComponent(txtBalance, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                 .addGap(24, 24, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnLogout)
@@ -234,6 +277,7 @@ public class InfoForm extends javax.swing.JPanel {
         try {
             app.member = app.card.getInfo();
             fill(app.member);
+            badgeExpiry(app.member.hanGoi);
             txtBalance.setText(gym.desktop.Money.vnd(app.wallet.balance().balance()));
             MainFrame.showPhoto(lblPhoto, app.card.getPhoto());
         } catch (Exception e) {
@@ -296,12 +340,15 @@ public class InfoForm extends javax.swing.JPanel {
     private javax.swing.JLabel lblBalance;
     private javax.swing.JLabel lblGoiTap;
     private javax.swing.JLabel lblHanGoi;
-    private javax.swing.JLabel lblHoTen;
     private javax.swing.JLabel lblMaHV;
     private javax.swing.JLabel lblNgaySinh;
     private javax.swing.JLabel lblPhoto;
     private javax.swing.JLabel lblSdt;
+    private javax.swing.JLabel lblSection1;
+    private javax.swing.JLabel lblSection2;
     private javax.swing.JLabel lblTitle;
+    private javax.swing.JSeparator sep1;
+    private javax.swing.JSeparator sep2;
     private javax.swing.JTextField txtBalance;
     private javax.swing.JTextField txtGoiTap;
     private javax.swing.JTextField txtHanGoi;

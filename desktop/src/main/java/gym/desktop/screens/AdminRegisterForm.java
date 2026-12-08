@@ -14,6 +14,7 @@ public class AdminRegisterForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.ADMIN_REGISTER);
+        gym.desktop.Ui.primary(btnCreate);
     }
 
     /** This method is called from within the constructor to

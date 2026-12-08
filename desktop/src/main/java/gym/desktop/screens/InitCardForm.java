@@ -19,6 +19,7 @@ public class InitCardForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.INIT);
+        gym.desktop.Ui.primary(btnInit);
     }
 
     /** This method is called from within the constructor to

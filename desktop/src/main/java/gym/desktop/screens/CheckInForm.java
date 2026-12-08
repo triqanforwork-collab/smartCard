@@ -27,6 +27,7 @@ public class CheckInForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.CHECKIN);
+        gym.desktop.Ui.primary(btnRescan);
         lblResult.setFont(lblResult.getFont().deriveFont(java.awt.Font.BOLD, 22f));
     }
 

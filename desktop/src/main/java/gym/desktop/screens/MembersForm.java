@@ -19,6 +19,7 @@ public class MembersForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.MEMBERS);
+        gym.desktop.Ui.primary(btnSearch); gym.desktop.Ui.styleTable(tblMembers);
     }
 
     /** This method is called from within the constructor to

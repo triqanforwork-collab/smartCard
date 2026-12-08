@@ -17,6 +17,7 @@ public class EditInfoForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.EDIT_INFO);
+        gym.desktop.Ui.primary(btnSave);
     }
 
     /** This method is called from within the constructor to

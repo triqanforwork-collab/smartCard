@@ -11,6 +11,7 @@ public class LogsForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.LOGS);
+        gym.desktop.Ui.primary(btnReload); gym.desktop.Ui.styleTable(tblLogs);
         cboFilter.addItem("Tất cả");
         cboFilter.addItem("Chỉ cảnh báo");
         cboFilter.addActionListener(e -> load());

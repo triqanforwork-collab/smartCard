@@ -1,6 +1,5 @@
 package gym.desktop;
 
-import com.formdev.flatlaf.FlatLightLaf;
 import gym.desktop.screens.*;
 
 import javax.imageio.IIOImage;
@@ -206,7 +205,7 @@ public class MainFrame extends JFrame {
     }
 
     public static void main(String[] args) {
-        FlatLightLaf.setup();
+        Ui.setup();
         SwingUtilities.invokeLater(() -> {
             try {
                 new MainFrame(Database.open()).setVisible(true);

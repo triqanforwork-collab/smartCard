@@ -13,6 +13,7 @@ public class PackagesForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.PACKAGES);
+        gym.desktop.Ui.primary(btnAdd); gym.desktop.Ui.styleTable(tblPackages);
         tblPackages.getSelectionModel().addListSelectionListener(e -> {
             int i = tblPackages.getSelectedRow();
             if (e.getValueIsAdjusting() || i < 0) return;

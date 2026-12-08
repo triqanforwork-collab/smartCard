@@ -14,6 +14,32 @@ public class AdminHomeForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.ADMIN_HOME);
+        gym.desktop.Ui.primary(btnMembers); gym.desktop.Ui.styleTable(tblExpiring);
+        styleTiles();
+    }
+
+    /** Ô thống kê: nền trắng bo góc, nhãn xám nhỏ, số to đậm. */
+    private void styleTiles() {
+        javax.swing.JPanel[] tiles = {tileAdmin, tileMembers, tileWaiting, tileExpiring, tileTopUp, tileCheckIns, tileInside, tileWarnings};
+        for (javax.swing.JPanel t : tiles) {
+            t.putClientProperty(com.formdev.flatlaf.FlatClientProperties.STYLE, "arc:16; background:#FFFFFF");
+            t.setBorder(javax.swing.BorderFactory.createEmptyBorder(10, 14, 10, 14));
+            javax.swing.JLabel l = (javax.swing.JLabel) t.getComponent(0);
+            l.setForeground(gym.desktop.Ui.GRAY);
+            l.setFont(l.getFont().deriveFont(l.getFont().getSize2D() - 1f));
+            javax.swing.JTextField f = (javax.swing.JTextField) t.getComponent(1);
+            f.setBorder(javax.swing.BorderFactory.createEmptyBorder(4, 0, 0, 0));
+            f.setBackground(java.awt.Color.WHITE);
+            f.setFocusable(false);
+            f.setFont(f.getFont().deriveFont(java.awt.Font.BOLD, 20f));
+        }
+        txtAdmin.setFont(txtAdmin.getFont().deriveFont(16f));
+        for (javax.swing.JPanel t : tiles) {   // GridLayout lấy bề rộng (cả tối thiểu) của ô lớn nhất × 4: chặn lại để không tràn màn
+            int h = t.getPreferredSize().height;
+            t.setPreferredSize(new java.awt.Dimension(150, h));
+            t.setMinimumSize(new java.awt.Dimension(100, h));
+        }
+        txtTopUp.setForeground(new java.awt.Color(0x0E7C66));
     }
 
     /** This method is called from within the constructor to
@@ -26,20 +52,29 @@ public class AdminHomeForm extends javax.swing.JPanel {
     private void initComponents() {
 
         lblTitle = new javax.swing.JLabel();
+        pnlStats = new javax.swing.JPanel();
+        tileAdmin = new javax.swing.JPanel();
         lblAdmin = new javax.swing.JLabel();
         txtAdmin = new javax.swing.JTextField();
+        tileMembers = new javax.swing.JPanel();
         lblMembers = new javax.swing.JLabel();
         txtMembers = new javax.swing.JTextField();
+        tileWaiting = new javax.swing.JPanel();
         lblWaiting = new javax.swing.JLabel();
         txtWaiting = new javax.swing.JTextField();
+        tileExpiring = new javax.swing.JPanel();
         lblExpiring = new javax.swing.JLabel();
         txtExpiring = new javax.swing.JTextField();
+        tileTopUp = new javax.swing.JPanel();
         lblTopUp = new javax.swing.JLabel();
         txtTopUp = new javax.swing.JTextField();
+        tileCheckIns = new javax.swing.JPanel();
         lblCheckIns = new javax.swing.JLabel();
         txtCheckIns = new javax.swing.JTextField();
+        tileInside = new javax.swing.JPanel();
         lblInside = new javax.swing.JLabel();
         txtInside = new javax.swing.JTextField();
+        tileWarnings = new javax.swing.JPanel();
         lblWarnings = new javax.swing.JLabel();
         txtWarnings = new javax.swing.JTextField();
         scrTable = new javax.swing.JScrollPane();
@@ -61,37 +96,88 @@ public class AdminHomeForm extends javax.swing.JPanel {
         lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
         lblTitle.setText("Quản trị");
 
+        pnlStats.setOpaque(false);
+        pnlStats.setLayout(new java.awt.GridLayout(2, 4, 12, 12));
+
+        tileAdmin.setLayout(new java.awt.BorderLayout());
+
         lblAdmin.setText("Admin đang đăng nhập");
+        tileAdmin.add(lblAdmin, java.awt.BorderLayout.PAGE_START);
 
         txtAdmin.setEditable(false);
+        tileAdmin.add(txtAdmin, java.awt.BorderLayout.CENTER);
 
-        lblMembers.setText("Hội viên (còn hạn / hết hạn / chưa có gói)");
+        pnlStats.add(tileAdmin);
+
+        tileMembers.setLayout(new java.awt.BorderLayout());
+
+        lblMembers.setText("Hội viên (còn / hết / chưa gói)");
+        tileMembers.add(lblMembers, java.awt.BorderLayout.PAGE_START);
 
         txtMembers.setEditable(false);
+        tileMembers.add(txtMembers, java.awt.BorderLayout.CENTER);
 
-        lblWaiting.setText("Thẻ chờ cấp lại (báo mất / hỏng)");
+        pnlStats.add(tileMembers);
+
+        tileWaiting.setLayout(new java.awt.BorderLayout());
+
+        lblWaiting.setText("Thẻ chờ cấp lại (mất / hỏng)");
+        tileWaiting.add(lblWaiting, java.awt.BorderLayout.PAGE_START);
 
         txtWaiting.setEditable(false);
+        tileWaiting.add(txtWaiting, java.awt.BorderLayout.CENTER);
 
-        lblExpiring.setText("Sắp hết hạn trong 7 ngày");
+        pnlStats.add(tileWaiting);
+
+        tileExpiring.setLayout(new java.awt.BorderLayout());
+
+        lblExpiring.setText("Sắp hết hạn (7 ngày)");
+        tileExpiring.add(lblExpiring, java.awt.BorderLayout.PAGE_START);
 
         txtExpiring.setEditable(false);
+        tileExpiring.add(txtExpiring, java.awt.BorderLayout.CENTER);
+
+        pnlStats.add(tileExpiring);
+
+        tileTopUp.setLayout(new java.awt.BorderLayout());
 
         lblTopUp.setText("Tiền nạp tháng này");
+        tileTopUp.add(lblTopUp, java.awt.BorderLayout.PAGE_START);
 
         txtTopUp.setEditable(false);
+        tileTopUp.add(txtTopUp, java.awt.BorderLayout.CENTER);
+
+        pnlStats.add(tileTopUp);
+
+        tileCheckIns.setLayout(new java.awt.BorderLayout());
 
         lblCheckIns.setText("Lượt check-in hôm nay");
+        tileCheckIns.add(lblCheckIns, java.awt.BorderLayout.PAGE_START);
 
         txtCheckIns.setEditable(false);
+        tileCheckIns.add(txtCheckIns, java.awt.BorderLayout.CENTER);
 
-        lblInside.setText("Đang trong phòng (chưa check-out)");
+        pnlStats.add(tileCheckIns);
+
+        tileInside.setLayout(new java.awt.BorderLayout());
+
+        lblInside.setText("Đang trong phòng");
+        tileInside.add(lblInside, java.awt.BorderLayout.PAGE_START);
 
         txtInside.setEditable(false);
+        tileInside.add(txtInside, java.awt.BorderLayout.CENTER);
 
-        lblWarnings.setText("Cảnh báo hôm nay (nhật ký)");
+        pnlStats.add(tileInside);
+
+        tileWarnings.setLayout(new java.awt.BorderLayout());
+
+        lblWarnings.setText("Cảnh báo hôm nay");
+        tileWarnings.add(lblWarnings, java.awt.BorderLayout.PAGE_START);
 
         txtWarnings.setEditable(false);
+        tileWarnings.add(txtWarnings, java.awt.BorderLayout.CENTER);
+
+        pnlStats.add(tileWarnings);
 
         scrTable.setViewportView(tblExpiring);
 
@@ -152,26 +238,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
                 .addGap(24, 24, 24)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblTitle)
-                    .addGroup(layout.createSequentialGroup()
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(lblAdmin)
-                            .addComponent(lblMembers)
-                            .addComponent(lblWaiting)
-                            .addComponent(lblExpiring)
-                            .addComponent(lblTopUp)
-                            .addComponent(lblCheckIns)
-                            .addComponent(lblInside)
-                            .addComponent(lblWarnings))
-                        .addGap(18, 18, 18)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                            .addComponent(txtAdmin, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtMembers, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtWaiting, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtExpiring, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtTopUp, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtCheckIns, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtInside, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtWarnings, javax.swing.GroupLayout.PREFERRED_SIZE, 220, javax.swing.GroupLayout.PREFERRED_SIZE)))
+                    .addComponent(pnlStats, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
                     .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE))
                 .addGap(24, 24, 24))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
@@ -197,37 +264,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
                 .addGap(20, 20, 20)
                 .addComponent(lblTitle)
                 .addGap(24, 24, 24)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblAdmin)
-                    .addComponent(txtAdmin, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblMembers)
-                    .addComponent(txtMembers, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblWaiting)
-                    .addComponent(txtWaiting, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblExpiring)
-                    .addComponent(txtExpiring, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblTopUp)
-                    .addComponent(txtTopUp, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblCheckIns)
-                    .addComponent(txtCheckIns, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblInside)
-                    .addComponent(txtInside, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                .addGap(10, 10, 10)
-                .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(lblWarnings)
-                    .addComponent(txtWarnings, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addComponent(pnlStats, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(12, 12, 12)
                 .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 300, Short.MAX_VALUE)
                 .addGap(16, 16, 16)
@@ -262,6 +299,8 @@ public class AdminHomeForm extends javax.swing.JPanel {
             txtCheckIns.setText(String.valueOf(s.checkInsToday()));
             txtInside.setText(s.inside() + " người");
             txtWarnings.setText(String.valueOf(s.warningsToday()));
+            txtWarnings.setForeground(s.warningsToday() > 0 ? gym.desktop.Ui.RED : null);
+            txtExpiring.setForeground(s.expiringSoon() > 0 ? gym.desktop.Ui.ORANGE : null);
             for (MemberInfo h : app.db.expiringWithin(7, today)) {
                 m.addRow(new Object[]{h.maHV, h.hoTen, h.sdt, h.goiTap, h.hanGoi,
                         ChronoUnit.DAYS.between(today, Database.expiry(h.hanGoi))});
@@ -331,6 +370,15 @@ public class AdminHomeForm extends javax.swing.JPanel {
     private javax.swing.JLabel lblWaiting;
     private javax.swing.JLabel lblWarnings;
     private javax.swing.JScrollPane scrTable;
+    private javax.swing.JPanel pnlStats;
+    private javax.swing.JPanel tileAdmin;
+    private javax.swing.JPanel tileMembers;
+    private javax.swing.JPanel tileWaiting;
+    private javax.swing.JPanel tileExpiring;
+    private javax.swing.JPanel tileTopUp;
+    private javax.swing.JPanel tileCheckIns;
+    private javax.swing.JPanel tileInside;
+    private javax.swing.JPanel tileWarnings;
     private javax.swing.JTable tblExpiring;
     private javax.swing.JTextField txtAdmin;
     private javax.swing.JTextField txtCheckIns;

@@ -15,6 +15,7 @@ public class AdminLoginForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.ADMIN_LOGIN);
+        gym.desktop.Ui.primary(btnLogin);
     }
 
     /** This method is called from within the constructor to

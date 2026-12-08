@@ -15,6 +15,7 @@ public class TopUpForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.TOPUP);
+        gym.desktop.Ui.primary(btnTopUp);
     }
 
     /** This method is called from within the constructor to

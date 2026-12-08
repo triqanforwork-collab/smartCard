@@ -19,6 +19,7 @@ public class PinForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.PIN);
+        gym.desktop.Ui.primary(btnXacNhan);
     }
 
     /** This method is called from within the constructor to

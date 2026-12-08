@@ -11,6 +11,7 @@ public class HistoryForm extends javax.swing.JPanel {
         this.app = app;
         initComponents();
         setName(MainFrame.HISTORY);
+        gym.desktop.Ui.styleTable(tblHistory);
     }
 
     /** This method is called from within the constructor to
