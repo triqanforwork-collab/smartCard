@@ -302,15 +302,38 @@ public class InfoForm extends javax.swing.JPanel {
             if (QrPayDialog.open(app, this, null)) formComponentShown(null);
             return;
         }
-        String[] opts = {"Quét mã QR (Tự động)", "Nạp tại quầy (Admin nhập)", "Hủy"};
-        int c = JOptionPane.showOptionDialog(this, "Chọn hình thức nạp tiền:", "Nạp tiền",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opts, opts[0]);
+        int c = chooseTopUp();
         if (c == 0) {
             if (QrPayDialog.open(app, this, null)) formComponentShown(null);
         } else if (c == 1) {
             app.go(MainFrame.TOPUP);
         }
     }//GEN-LAST:event_btnTopUpActionPerformed
+
+    /**
+     * Hộp chọn cách nạp: không biểu tượng, nút theo đúng độ rộng chữ (JOptionPane mặc định ép 3 nút rộng bằng nhau),
+     * nút QR là nút chính. Trả về 0 = QR, 1 = tiền mặt tại quầy, -1 = hủy hoặc đóng hộp.
+     */
+    private int chooseTopUp() {
+        javax.swing.JButton qr = new javax.swing.JButton("Quét mã QR"), cash = new javax.swing.JButton("Tiền mặt tại quầy"),
+                cancel = new javax.swing.JButton("Hủy");
+        gym.desktop.Ui.primary(qr);
+        javax.swing.JPanel buttons = new javax.swing.JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.RIGHT, 8, 0));
+        javax.swing.JPanel msg = new javax.swing.JPanel(new java.awt.BorderLayout(0, 18));
+        msg.add(new javax.swing.JLabel("Chọn hình thức nạp tiền:"), java.awt.BorderLayout.NORTH);
+        msg.add(buttons, java.awt.BorderLayout.SOUTH);
+        JOptionPane pane = new JOptionPane(msg, JOptionPane.PLAIN_MESSAGE, JOptionPane.DEFAULT_OPTION, null, new Object[0]);
+        javax.swing.JButton[] all = {qr, cash, cancel};
+        for (int i = 0; i < all.length; i++) {
+            int k = i == 2 ? -1 : i;
+            all[i].addActionListener(e -> pane.setValue(k));   // đổi value là hộp thoại tự đóng
+            buttons.add(all[i]);
+        }
+        javax.swing.JDialog d = pane.createDialog(this, "Nạp tiền");
+        d.setVisible(true);
+        d.dispose();
+        return pane.getValue() instanceof Integer k ? k : -1;
+    }
 
     private void btnPayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPayActionPerformed
         app.go(MainFrame.PAY);
