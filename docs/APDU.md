@@ -1,6 +1,7 @@
 # Bảng lệnh APDU – Thẻ hội viên phòng gym
 
-> **Bản chốt (S03, 24/11/2026).** Sửa bảng này thì sửa luôn hằng số ở 3 chỗ: file này, `applet/src/gym/GymApplet.java`, `desktop/src/main/java/gym/desktop/CardService.java`.
+> **Bản chốt (S03, 24/11/2026), cập nhật 16/12/2026:** thêm GET_CARD_ID, mã thẻ trong INIT, bắt buộc đổi PIN do quầy đặt (SW `6911`), khoá sinh từ PIN bằng PBKDF2.
+> Sửa bảng này thì sửa luôn hằng số ở 3 chỗ: file này, `applet/src/gym/GymApplet.java`, `desktop/src/main/java/gym/desktop/CardService.java`.
 
 ## AID
 
@@ -22,8 +23,9 @@
 
 | INS | Tên | P1 P2 | Data gửi xuống | Thẻ trả về | Cần PIN |
 |---|---|---|---|---|---|
-| `01` | GET_STATUS | `00 00` | – | `[trạng thái][số lần thử PIN còn lại]` | Không |
-| `10` | INIT | `00 00` | `[độ dài PIN][PIN][độ dài PIN Admin][PIN Admin][thông tin]` | – | Không, chỉ chạy được 1 lần |
+| `01` | GET_STATUS | `00 00` | – | `[trạng thái][số lần thử PIN còn lại][phải đổi PIN]` | Không |
+| `02` | GET_CARD_ID | `00 00` | – | `[mã thẻ]` | Không |
+| `10` | INIT | `00 00` | `[độ dài PIN][PIN][độ dài PIN Admin][PIN Admin][độ dài mã thẻ][mã thẻ][thông tin]` | – | Không, chỉ chạy được 1 lần |
 | `20` | VERIFY_PIN | `00 00` | `[PIN]` | – | – |
 | `21` | CHANGE_PIN | `00 00` | `[độ dài PIN cũ][PIN cũ][PIN mới]` | – | – (tự kiểm tra PIN cũ) |
 | `22` | UNBLOCK | `00 00` | `[PIN Admin]` | – | – |
@@ -31,6 +33,9 @@
 | `24` | CHANGE_ADMIN_PIN | `00 00` | `[độ dài PIN Admin cũ][PIN Admin cũ][PIN Admin mới]` | – | – (tự kiểm tra PIN Admin cũ) |
 
 - **Trạng thái** trong GET_STATUS: `00` thẻ trắng, `01` đã khởi tạo, `02` PIN người dùng đã bị khoá.
+- **Phải đổi PIN** (byte thứ 3 của GET_STATUS): `01` khi PIN hiện tại do quầy đặt (sau INIT và RESET_PIN), `00` sau khi hội viên CHANGE_PIN. Đang là `01` thì thẻ từ chối PAY và UPDATE_INFO (`6911`). Vẫn cho GET_INFO (đăng nhập cần), SET_PHOTO (lúc phát hành) và TOPUP (đã có PIN Admin, cần khi chuyển số dư sang thẻ cấp lại).
+- **Mã thẻ** (Card ID): 1–20 ký tự ASCII, phần mềm đặt theo dạng `GYM-yyyyMMdd-000001` (đơn vị cấp – ngày cấp – số thứ tự cấp, chạy liên tục). Ghi một lần lúc INIT, không có lệnh sửa. Mã hội viên đi theo người, mã thẻ đi theo tấm thẻ: cấp lại thẻ thì có mã mới.
+- **CHANGE_PIN:** PIN mới phải khác PIN cũ, giống thì trả `6A80` và không trừ lượt thử.
 - **UNBLOCK:** Admin mở khoá, PIN người dùng giữ nguyên, số lần thử về lại 3.
 - **RESET_PIN:** hội viên quên PIN. Admin đặt PIN mới; thông tin, ảnh và số dư vẫn còn nguyên (xem phần mã hoá).
 - **CHANGE_ADMIN_PIN:** đổi PIN Admin của thẻ (khi phòng gym đổi PIN Admin chung). PIN hội viên và dữ liệu giữ nguyên.
@@ -41,7 +46,7 @@
 | INS | Tên | P1 P2 | Data gửi xuống | Thẻ trả về | Cần PIN |
 |---|---|---|---|---|---|
 | `30` | GET_INFO | `00 00` | – | `[thông tin]` | Có |
-| `31` | UPDATE_INFO | `00 00` | `[thông tin]` | – | Có |
+| `31` | UPDATE_INFO | `00 00` | `[thông tin]` | – | Có, PIN đã đổi |
 | `32` | GET_PHOTO | offset (2 byte) | – (Le = `F0`) | tối đa 240 byte ảnh tính từ offset | Có |
 | `33` | SET_PHOTO | offset (2 byte) | 1 đoạn ảnh, tối đa 240 byte | – | Có |
 
@@ -51,7 +56,7 @@
 |---|---|---|---|---|---|
 | `40` | GET_BALANCE | `00 00` | – | `[số dư 4][số giao dịch 4]` | Có |
 | `41` | TOPUP | `00 00` | `[độ dài PIN Admin][PIN Admin][số tiền 4][nonce 16]` | `[số dư mới 4][số giao dịch 4][chữ ký 128]` | Có, **và PIN Admin** |
-| `42` | PAY | `00 00` | `[số tiền 4][nonce 16]` | `[số dư mới 4][số giao dịch 4][chữ ký 128]` | Có |
+| `42` | PAY | `00 00` | `[số tiền 4][nonce 16]` | `[số dư mới 4][số giao dịch 4][chữ ký 128]` | Có, PIN đã đổi |
 
 - Đơn vị tiền: **nghìn đồng**, số không dấu 4 byte. Số tiền phải lớn hơn 0.
 - **Số giao dịch** tăng 1 sau mỗi lần nạp hoặc thanh toán thành công, dùng để phát hiện giao dịch bị gửi lại.
@@ -83,9 +88,9 @@ Máy tính tự dựng lại đúng chuỗi trên rồi kiểm tra chữ ký. Ch
 ## Mã hoá dữ liệu trên thẻ (AES-128)
 
 - Lúc INIT, thẻ sinh ngẫu nhiên **khoá chính K** (16 byte). Thông tin, ảnh và số dư đều lưu ở dạng mã hoá bằng K, không có bản rõ nào trong EEPROM.
-- **Khoá sinh từ PIN:** `KEK = 16 byte đầu của SHA-256(salt ‖ PIN)`, salt 16 byte ngẫu nhiên tạo lúc INIT.
+- **Khoá sinh từ PIN:** `KEK = 16 byte đầu của PBKDF2-HMAC-SHA256(PIN, salt, 100 vòng)` (RFC 8018), salt 16 byte ngẫu nhiên tạo lúc INIT và tạo mới mỗi lần đổi PIN. Java Card 2.2.2 không có sẵn HMAC và PBKDF2 nên applet tự viết trên `MessageDigest.ALG_SHA_256`. Số vòng là hằng `KDF_ITER`, đổi số vòng thì phải phát hành lại thẻ.
 - Thẻ lưu 2 bản K đã bọc (AES, 1 khối 16 byte): một bản bằng KEK của PIN người dùng, một bản bằng KEK của PIN Admin (salt riêng).
-- **VERIFY_PIN** đúng thì thẻ mở bọc K và giữ trong RAM (tự xoá khi rút thẻ).
+- **VERIFY_PIN** đúng thì thẻ mở bọc K và giữ trong RAM (tự xoá khi rút thẻ), KEK bị xoá ngay.
 - **CHANGE_PIN** chỉ bọc lại K bằng PIN mới. **RESET_PIN** mở K bằng PIN Admin rồi bọc lại bằng PIN mới của người dùng. **CHANGE_ADMIN_PIN** mở K bằng PIN Admin cũ rồi bọc lại bằng PIN Admin mới (salt mới).
 - Thông tin: AES-CBC, IV ngẫu nhiên tạo mới mỗi lần ghi.
 - Ảnh: mỗi đoạn 240 byte (đúng 15 khối AES) mã hoá AES-CBC riêng, IV = IV của ảnh với 2 byte cuối XOR số thứ tự đoạn.
@@ -115,8 +120,9 @@ Lớp `MemberInfo.java` bên desktop ghép và tách sẵn. Thẻ lưu nguyên k
 | `6982` | Chưa nhập PIN |
 | `6985` | Sai điều kiện: thẻ chưa khởi tạo, hoặc gọi INIT lần 2 |
 | `6910` | Không đủ số dư để thanh toán |
+| `6911` | Thẻ đang dùng PIN do quầy đặt, phải CHANGE_PIN trước |
 | `6700` | Sai độ dài dữ liệu |
-| `6A80` | Dữ liệu sai: PIN không phải 4–8 chữ số, số tiền bằng 0, số dư vượt giới hạn, offset ảnh sai |
+| `6A80` | Dữ liệu sai: PIN không phải 4–8 chữ số, PIN mới trùng PIN cũ, số tiền bằng 0, số dư vượt giới hạn, offset ảnh sai |
 | `6A82` | Không tìm thấy applet (sai AID hoặc JCIDE chưa Run) |
 | `6D00` | INS không tồn tại |
 | `6E00` | Sai CLA (phải là `B0`) |
@@ -124,12 +130,13 @@ Lớp `MemberInfo.java` bên desktop ghép và tách sẵn. Thẻ lưu nguyên k
 ## Bản mô phỏng bằng phần mềm (khay đa thẻ)
 
 `desktop/.../VirtualCard.java` thực hiện cùng bộ lệnh trên bằng Java để demo nhiều thẻ (đầu đọc "Đầu đọc thẻ ảo (Đa thẻ)").
-Trạng thái thẻ ảo lưu trong bảng `virtual_cards` của CSDL, không có phần cứng bảo vệ khóa như thẻ thật (xem mục Hạn chế trong README).
+Trạng thái thẻ ảo lưu trong bảng `virtual_cards` của CSDL (PIN chỉ lưu dạng băm PBKDF2), không có phần cứng bảo vệ khóa như thẻ thật (xem mục Hạn chế trong README).
 Đổi lệnh APDU thì sửa cả `VirtualCard.java`.
 
 ## Thử bằng Debug Shell của JCIDE
 
 ```
 /select 47594D4341524401      -> 90 00
-/send B001000000              -> 00 03 90 00   (thẻ trắng, còn 3 lần thử)
+/send B001000000              -> 00 03 00 90 00   (thẻ trắng, còn 3 lần thử, chưa có PIN để đổi)
+/send B002000000              -> 69 85            (chưa có mã thẻ; sau khi phát hành trả mã dạng GYM-20261216-000001)
 ```

@@ -18,6 +18,7 @@ public class EditInfoForm extends javax.swing.JPanel {
         initComponents();
         setName(MainFrame.EDIT_INFO);
         gym.desktop.Ui.primary(btnSave);
+        gym.desktop.DatePicker.attach(txtNgaySinh);
     }
 
     /** This method is called from within the constructor to

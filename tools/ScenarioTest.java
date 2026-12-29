@@ -59,15 +59,23 @@ public class ScenarioTest {
             check("Ảnh mẫu " + new File("docs/anh-mau.jpg").length() + " byte được nén còn " + photo.length + " byte", photo.length <= CardService.MAX_PHOTO);
             MemberInfo m0 = m;
             expectError("Phòng gym chưa đặt PIN Admin thì chưa phát hành thẻ được",
-                    () -> members.issueCard("1234", "87654321", m0, photo), "Chưa đặt PIN Admin");
+                    () -> members.issueCard("1111", "87654321", m0, photo), "Chưa đặt PIN Admin");
             db.setAdminPin("87654321");
             expectError("PIN Admin nhập sai bị phần mềm chặn, chưa gửi lệnh INIT xuống thẻ",
-                    () -> members.issueCard("1234", "11112222", m0, photo), "PIN Admin không đúng");
-            members.issueCard("1234", "87654321", m, photo);
+                    () -> members.issueCard("1111", "11112222", m0, photo), "PIN Admin không đúng");
+            String cardId = members.issueCard("1111", "87654321", m, photo);
             check("Thẻ đã khởi tạo, CSDL có HV100 và khóa công khai của thẻ",
                     card.isInitialized() && db.publicKey("HV100").equals(card.getPublicKey()));
             check("Ảnh và thông tin đọc lại từ thẻ đúng", Arrays.equals(card.getPhoto(), photo) && card.getInfo().hoTen.equals("Lê Văn An"));
             check("Số dư ban đầu 0", wallet.balance().balance() == 0);
+            check("Mã thẻ " + cardId + " ghi trên thẻ và trong CSDL, tìm hội viên theo mã thẻ được",
+                    cardId.equals("GYM-" + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + "-000001")
+                            && card.getCardId().equals(cardId) && db.members(cardId).get(0).info().maHV.equals("HV100"));
+            check("Thẻ mới đòi đổi PIN do quầy đặt", card.getStatus().mustChangePin());
+            expectSw("Chưa đổi PIN thì thẻ không cho sửa thông tin", () -> members.updateInfo(m0), 0x6911);
+            expectSw("PIN mới trùng PIN cũ bị thẻ từ chối", () -> members.changePin("HV100", "1111", "1111"), 0x6A80);
+            members.changePin("HV100", "1111", "1234");
+            check("Đổi PIN xong thẻ hết đòi đổi", !card.getStatus().mustChangePin());
 
             section("K01. Bước 4–7: nạp tiền, gia hạn gói, không đủ tiền, lịch sử");
             CardService.TxResult t = wallet.topUp("HV100", 2000, "87654321", null);
@@ -120,6 +128,7 @@ public class ScenarioTest {
             reconnect();
             card.resetPin("87654321", "2468");
             MemberInfo after = members.login("2468");
+            check("PIN do Admin đặt lại: thẻ đòi đổi PIN", card.getStatus().mustChangePin());
             check("Đặt lại PIN 2468: thông tin, ảnh, số dư 1200 còn nguyên",
                     after.hanGoi.equals(expect) && Arrays.equals(card.getPhoto(), photo) && wallet.balance().balance() == 1200);
 
@@ -177,7 +186,7 @@ public class ScenarioTest {
             reconnect();
             expectSw("Rút thẻ cắm lại: đọc thông tin phải nhập PIN lại", () -> card.getInfo(), 0x6982);
             expectSw("Rút thẻ cắm lại: xem số dư phải nhập PIN lại", () -> card.getBalance(), 0x6982);
-            expectSw("Khởi tạo lại thẻ đã dùng bị từ chối", () -> card.init("1111", "22222222", new MemberInfo()), 0x6985);
+            expectSw("Khởi tạo lại thẻ đã dùng bị từ chối", () -> card.init("1111", "22222222", "GYM-20261216-000009", new MemberInfo()), 0x6985);
 
             section("D06. Nhật ký hoạt động");
             java.util.List<String> warn = db.logs(true).stream().map(Database.LogEntry::action).toList();
@@ -256,7 +265,11 @@ public class ScenarioTest {
             check("CSDL của lượt 1: HV100 đang ở trạng thái Đã báo mất", Database.LOST.equals(db.memberStatus("HV100")));
             long old = db.expected("HV100").balance();
             MemberInfo info = db.findMembers("HV100").get(0);
-            members.reissueCard("1357", "13572468", info, null);
+            String oldId = db.members("HV100").get(0).cardId();
+            String newId = members.reissueCard("1357", "13572468", info, null);
+            check("Thẻ cấp lại có mã thẻ mới (" + oldId + " -> " + newId + "), mã hội viên giữ nguyên, đòi đổi PIN",
+                    newId.endsWith("-000002") && !newId.equals(oldId) && card.getCardId().equals(newId)
+                            && db.members("HV100").get(0).cardId().equals(newId) && card.getStatus().mustChangePin());
             check("Cấp lại thẻ: trạng thái Hoạt động, thẻ số 2, khóa công khai mới khớp thẻ mới",
                     Database.ACTIVE.equals(db.memberStatus("HV100")) && db.members("HV100").get(0).cardNo() == 2
                             && db.publicKey("HV100").equals(card.getPublicKey()));

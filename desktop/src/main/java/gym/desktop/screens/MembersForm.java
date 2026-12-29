@@ -200,7 +200,7 @@ public class MembersForm extends javax.swing.JPanel {
             if (JOptionPane.showConfirmDialog(this, "Báo mất thẻ của " + r.info().maHV + " – " + r.info().hoTen
                     + "?\nThẻ này sẽ không dùng được nữa.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.reportLost(r.info().maHV);
-            app.db.log(r.info().maHV, "Báo mất thẻ", "Thẻ số " + r.cardNo(), true);
+            app.db.log(r.info().maHV, "Báo mất thẻ", card(r), true);
             app.card.notifyVirtualChanged();
             search();
         } catch (Exception e) {
@@ -217,7 +217,7 @@ public class MembersForm extends javax.swing.JPanel {
                     + "?\nDùng khi thẻ hỏng hoặc bị khóa PIN Admin (sai 3 lần). Thẻ cũ sẽ không dùng được nữa,"
                     + "\nsố dư theo CSDL được chuyển sang thẻ mới.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.disableCard(r.info().maHV, Database.BROKEN);
-            app.db.log(r.info().maHV, "Đổi thẻ (thẻ hỏng / khóa PIN Admin)", "Thẻ số " + r.cardNo(), false);
+            app.db.log(r.info().maHV, "Đổi thẻ (thẻ hỏng / khóa PIN Admin)", card(r), false);
             app.card.notifyVirtualChanged();
             app.reissue = r.info();
             JOptionPane.showMessageDialog(this, "Cắm một thẻ trắng vào đầu đọc rồi bấm Kết nối để cấp thẻ mới cho " + r.info().maHV + ".");
@@ -263,17 +263,23 @@ public class MembersForm extends javax.swing.JPanel {
     }
 
     private void search() {
-        javax.swing.table.DefaultTableModel m = model("Mã HV", "Họ tên", "SĐT", "Gói tập", "Hạn gói", "Hạn", "Thẻ", "Thẻ số", "Lượt tập");
+        javax.swing.table.DefaultTableModel m = model("Mã HV", "Họ tên", "SĐT", "Gói tập", "Hạn gói", "Hạn", "Thẻ", "Mã thẻ", "Thẻ số", "Lượt tập");
         try {
             rows = app.db.members(txtSearch.getText());
             for (Database.Member r : rows) {
                 m.addRow(new Object[]{r.info().maHV, r.info().hoTen, r.info().sdt, r.info().goiTap, r.info().hanGoi,
-                        status(r.info().hanGoi), r.status(), r.cardNo(), r.checkins()});
+                        status(r.info().hanGoi), r.status(), r.cardId(), r.cardNo(), r.checkins()});
             }
         } catch (Exception e) {
             app.error(e);
         }
         tblMembers.setModel(m);
+        int[] widths = {50, 140, 75, 85, 75, 80, 80, 135, 45, 65};   // theo thứ tự cột: chừa chỗ cho họ tên và mã thẻ
+        for (int i = 0; i < widths.length; i++) tblMembers.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+    }
+
+    private static String card(Database.Member r) {
+        return "Thẻ số " + r.cardNo() + (r.cardId() == null ? "" : ", mã thẻ " + r.cardId());
     }
 
     /**
@@ -305,7 +311,7 @@ public class MembersForm extends javax.swing.JPanel {
                     String adminPin = Input.pin(admin, null, "PIN Admin");
                     if (resetPin) {
                         app.members.resetPin(adminPin, Input.pin(pin1, pin2, "PIN mới"), app::askSecret);
-                        JOptionPane.showMessageDialog(this, "Đã đổi PIN cho " + who + ". Hội viên đăng nhập bằng PIN mới.");
+                        JOptionPane.showMessageDialog(this, "Đã đổi PIN cho " + who + ". Hội viên đăng nhập bằng PIN này và phải đổi sang PIN riêng.");
                     } else {
                         app.members.unblock(adminPin, app::askSecret);
                         JOptionPane.showMessageDialog(this, "Đã mở khóa thẻ của " + who + ". Hội viên dùng lại PIN cũ.");

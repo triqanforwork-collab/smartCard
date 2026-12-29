@@ -20,7 +20,7 @@ import java.util.List;
  */
 public class AppletTest {
     static final byte[] AID = {0x47, 0x59, 0x4D, 0x43, 0x41, 0x52, 0x44, 0x01};
-    static final String PIN = "1234", ADMIN = "87654321";
+    static final String PIN = "1234", ADMIN = "87654321", CARD_ID = "GYM-20261216-000001";
     /** PIN Admin checkTx gửi kèm TOPUP (đổi sau khi thử CHANGE_ADMIN_PIN). */
     static String txAdmin = ADMIN;
     static final byte[] INFO = "HV001\nNguyễn Văn Quân\n01/02/2004\n0912345678\nGói 3 tháng\n31/03/2027".getBytes(StandardCharsets.UTF_8);
@@ -44,26 +44,39 @@ public class AppletTest {
         }
 
         section("A01, A02: trước khi khởi tạo");
-        expectData("GET_STATUS thẻ trắng", send(0x01, null), 0x9000, bytes(0, 3));
+        expectData("GET_STATUS thẻ trắng", send(0x01, null), 0x9000, bytes(0, 3, 0));
         expect("VERIFY_PIN khi chưa khởi tạo", send(0x20, ascii(PIN)), 0x6985);
         expect("GET_INFO khi chưa khởi tạo", send(0x30, null), 0x6985);
         expect("INIT với PIN 3 số", send(0x10, initData("123", ADMIN, INFO)), 0x6A80);
         expect("INIT với PIN có chữ", send(0x10, initData("12a4", ADMIN, INFO)), 0x6A80);
         expect("INIT với PIN Admin 9 số", send(0x10, initData(PIN, "123456789", INFO)), 0x6A80);
         expect("INIT với thông tin 201 byte", send(0x10, initData(PIN, ADMIN, new byte[201])), 0x6700);
+        expect("INIT với mã thẻ rỗng", send(0x10, initData(PIN, ADMIN, "", INFO)), 0x6700);
+        expect("INIT với mã thẻ 21 ký tự", send(0x10, initData(PIN, ADMIN, "GYM-20261216-00000001", INFO)), 0x6700);
         expect("GET_PUBKEY khi chưa khởi tạo", sendP(0x50, 0, null), 0x6985);
+        expect("GET_CARD_ID khi chưa khởi tạo", send(0x02, null), 0x6985);
 
         section("A02: khởi tạo thẻ");
         expect("INIT hợp lệ", send(0x10, initData(PIN, ADMIN, INFO)), 0x9000);
-        expectData("GET_STATUS sau khởi tạo", send(0x01, null), 0x9000, bytes(1, 3));
+        expectData("GET_STATUS sau khởi tạo: còn 3 lần, phải đổi PIN", send(0x01, null), 0x9000, bytes(1, 3, 1));
+        expectData("GET_CARD_ID đọc được không cần PIN", send(0x02, null), 0x9000, ascii(CARD_ID));
         expect("INIT lần 2 bị từ chối", send(0x10, initData(PIN, ADMIN, INFO)), 0x6985);
 
         section("A01: xác thực PIN");
         expect("GET_INFO khi chưa nhập PIN", send(0x30, null), 0x6982);
         expect("VERIFY_PIN sai lần 1", send(0x20, ascii("0000")), 0x63C2);
-        expectData("GET_STATUS còn 2 lần", send(0x01, null), 0x9000, bytes(1, 2));
+        expectData("GET_STATUS còn 2 lần", send(0x01, null), 0x9000, bytes(1, 2, 1));
         expect("VERIFY_PIN đúng", send(0x20, ascii(PIN)), 0x9000);
-        expectData("GET_STATUS về lại 3 lần", send(0x01, null), 0x9000, bytes(1, 3));
+        expectData("GET_STATUS về lại 3 lần", send(0x01, null), 0x9000, bytes(1, 3, 1));
+
+        section("A11: PIN do quầy đặt phải đổi trước khi dùng thẻ");
+        expectData("GET_INFO vẫn đọc được", send(0x30, null), 0x9000, INFO);
+        expect("UPDATE_INFO bị từ chối", send(0x31, INFO2), 0x6911);
+        expect("PAY bị từ chối", send(0x42, money(1, randomBytes(16))), 0x6911);
+        expect("CHANGE_PIN với PIN mới giống PIN cũ", send(0x21, pair(ascii(PIN), ascii(PIN))), 0x6A80);
+        expect("CHANGE_PIN 1234 -> 4321", send(0x21, pair(ascii(PIN), ascii("4321"))), 0x9000);
+        expectData("GET_STATUS hết yêu cầu đổi PIN", send(0x01, null), 0x9000, bytes(1, 3, 0));
+        expect("CHANGE_PIN 4321 -> 1234", send(0x21, pair(ascii("4321"), ascii(PIN))), 0x9000);
 
         section("A03: thông tin hội viên (mã hóa AES bằng K mở từ PIN)");
         expectData("GET_INFO giải mã đúng thông tin lúc INIT", send(0x30, null), 0x9000, INFO);
@@ -135,9 +148,9 @@ public class AppletTest {
         section("A05: đổi PIN");
         expect("CHANGE_PIN sai PIN cũ", send(0x21, pair(ascii("0000"), ascii("5678"))), 0x63C2);
         expect("CHANGE_PIN với PIN mới 2 số (không trừ lượt)", send(0x21, pair(ascii(PIN), ascii("12"))), 0x6A80);
-        expectData("GET_STATUS còn 2 lần", send(0x01, null), 0x9000, bytes(1, 2));
+        expectData("GET_STATUS còn 2 lần", send(0x01, null), 0x9000, bytes(1, 2, 0));
         expect("CHANGE_PIN 1234 -> 5678", send(0x21, pair(ascii(PIN), ascii("5678"))), 0x9000);
-        expectData("GET_STATUS về lại 3 lần", send(0x01, null), 0x9000, bytes(1, 3));
+        expectData("GET_STATUS về lại 3 lần", send(0x01, null), 0x9000, bytes(1, 3, 0));
         expectData("Vẫn đăng nhập: GET_INFO đọc được", send(0x30, null), 0x9000, INFO2);
         expect("SELECT lại", select(), 0x9000);
         expect("VERIFY_PIN bằng PIN cũ", send(0x20, ascii(PIN)), 0x63C2);
@@ -150,12 +163,12 @@ public class AppletTest {
         expect("VERIFY_PIN sai lần 1", send(0x20, ascii("1111")), 0x63C2);
         expect("VERIFY_PIN sai lần 2", send(0x20, ascii("2222")), 0x63C1);
         expect("VERIFY_PIN sai lần 3 -> khóa", send(0x20, ascii("3333")), 0x6983);
-        expectData("GET_STATUS báo bị khóa", send(0x01, null), 0x9000, bytes(2, 0));
+        expectData("GET_STATUS báo bị khóa", send(0x01, null), 0x9000, bytes(2, 0, 0));
         expect("VERIFY_PIN đúng nhưng thẻ đã khóa", send(0x20, ascii("5678")), 0x6983);
         expect("GET_INFO khi thẻ khóa", send(0x30, null), 0x6982);
         expect("UNBLOCK sai PIN Admin", send(0x22, ascii("11112222")), 0x63C2);
         expect("UNBLOCK đúng PIN Admin", send(0x22, ascii(ADMIN)), 0x9000);
-        expectData("GET_STATUS hết khóa, còn 3 lần", send(0x01, null), 0x9000, bytes(1, 3));
+        expectData("GET_STATUS hết khóa, còn 3 lần, không đòi đổi PIN", send(0x01, null), 0x9000, bytes(1, 3, 0));
         expect("VERIFY_PIN bằng PIN cũ (5678) vẫn dùng được", send(0x20, ascii("5678")), 0x9000);
         expectData("Thông tin còn nguyên sau khi mở khóa", send(0x30, null), 0x9000, INFO2);
 
@@ -167,10 +180,13 @@ public class AppletTest {
         expect("Sau RESET_PIN chưa đăng nhập: GET_INFO", send(0x30, null), 0x6982);
         expect("VERIFY_PIN bằng PIN trước đó (5678)", send(0x20, ascii("5678")), 0x63C2);
         expect("VERIFY_PIN bằng PIN mới 2468", send(0x20, ascii("2468")), 0x9000);
+        expectData("GET_STATUS: PIN do Admin đặt lại, phải đổi PIN", send(0x01, null), 0x9000, bytes(1, 3, 1));
+        expect("PAY khi chưa đổi PIN do Admin đặt lại", send(0x42, money(1, randomBytes(16))), 0x6911);
         expectData("Thông tin còn nguyên sau khi đặt lại PIN", send(0x30, null), 0x9000, INFO2);
         expectData("Ảnh còn nguyên sau khi đặt lại PIN", readPhoto(), 0x9000, photo);
         expectData("Số dư còn nguyên sau khi đặt lại PIN", send(0x40, null), 0x9000, bal(300, 2));
         report("Khóa RSA không đổi sau khi đặt lại PIN", Arrays.equals(sendP(0x50, 0, null).getData(), mod.getData()), "");
+        expectData("Mã thẻ không đổi sau khi đặt lại PIN", send(0x02, null), 0x9000, ascii(CARD_ID));
 
         section("A10: đổi PIN Admin (CHANGE_ADMIN_PIN)");
         String admin2 = "13572468";
@@ -307,14 +323,11 @@ public class AppletTest {
     }
 
     static byte[] initData(String pin, String admin, byte[] info) {
-        byte[] p = ascii(pin), a = ascii(admin);
-        byte[] d = new byte[2 + p.length + a.length + info.length];
-        d[0] = (byte) p.length;
-        System.arraycopy(p, 0, d, 1, p.length);
-        d[1 + p.length] = (byte) a.length;
-        System.arraycopy(a, 0, d, 2 + p.length, a.length);
-        System.arraycopy(info, 0, d, 2 + p.length + a.length, info.length);
-        return d;
+        return initData(pin, admin, CARD_ID, info);
+    }
+
+    static byte[] initData(String pin, String admin, String cardId, byte[] info) {
+        return concat(pair(ascii(pin), new byte[0]), pair(ascii(admin), new byte[0]), pair(ascii(cardId), info));
     }
 
     static byte[] ascii(String s) { return s.getBytes(StandardCharsets.US_ASCII); }

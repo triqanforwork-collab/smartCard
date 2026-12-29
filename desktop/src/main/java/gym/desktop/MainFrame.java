@@ -49,6 +49,11 @@ public class MainFrame extends JFrame {
     public String activeReader = CardService.VIRTUAL_READER;
     /** PIN Admin được lưu tạm trong RAM để Kiosk QR tự động nạp tiền sau khi cổng thanh toán xác nhận. */
     public String kioskAdminPin;
+    /**
+     * Khác null: thẻ đòi đổi PIN (PIN do quầy đặt), giá trị là PIN vừa nhập; màn Đổi PIN chỉ cho đổi hoặc đăng xuất.
+     * Nơi mở màn Đổi PIN phải đặt biến này.
+     */
+    public String pinToChange;
 
     /** Khay thẻ bên phải; nội dung theo đầu đọc đang chọn (activeReader). */
     public final CardDockPanel dock;
@@ -128,6 +133,7 @@ public class MainFrame extends JFrame {
     /** Đăng xuất: quên hội viên đang đăng nhập, ngắt thẻ, rút thẻ khỏi khay ảo và về màn Kết nối. */
     public void logout() {
         member = null;
+        pinToChange = null;
         card.disconnect();
         if (virtualCards != null && virtualCards.hasCard()) virtualCards.eject();
         go(CONNECT);
@@ -223,10 +229,20 @@ public class MainFrame extends JFrame {
     // ---------- Ảnh (dùng chung cho màn Khởi tạo và màn Thông tin) ----------
 
     public static void showPhoto(JLabel photo, byte[] img) {
-        boolean has = img != null && img.length > 0;
+        showPhoto(photo, img, 100, 120);
+    }
+
+    /** Hiện ảnh vừa khung maxW x maxH, giữ tỉ lệ để mặt không bị méo. */
+    public static void showPhoto(JLabel photo, byte[] img, int maxW, int maxH) {
+        ImageIcon icon = img != null && img.length > 0 ? new ImageIcon(img) : null;
+        boolean has = icon != null && icon.getIconWidth() > 0;
+        if (has) {
+            double k = Math.min((double) maxW / icon.getIconWidth(), (double) maxH / icon.getIconHeight());
+            icon = new ImageIcon(icon.getImage().getScaledInstance(Math.max(1, (int) Math.round(icon.getIconWidth() * k)),
+                    Math.max(1, (int) Math.round(icon.getIconHeight() * k)), Image.SCALE_SMOOTH));
+        }
         photo.setText(has ? "" : "Chưa có ảnh");
-        photo.setIcon(has ? new ImageIcon(new ImageIcon(img).getImage()
-                .getScaledInstance(100, 120, Image.SCALE_SMOOTH)) : null);
+        photo.setIcon(has ? icon : null);
     }
 
     /** Mở hộp chọn ảnh, trả về ảnh đã thu nhỏ và nén vừa thẻ (null nếu bấm Hủy). */

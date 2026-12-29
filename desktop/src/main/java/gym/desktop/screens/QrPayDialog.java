@@ -43,7 +43,7 @@ public class QrPayDialog extends JDialog {
             }
             app.card.verifyPin(memberPin);
 
-            String adminPin = resolveKioskAdminPin(app);
+            String adminPin = app.ensureKioskAdminPin();
             if (adminPin == null) return false;
 
             QrPayDialog dlg = new QrPayDialog(app, SwingUtilities.getWindowAncestor(parent), adminPin, initialPkg);
@@ -54,24 +54,6 @@ public class QrPayDialog extends JDialog {
             if (!app.card.isConnected()) app.go(MainFrame.CONNECT);
             return false;
         }
-    }
-
-    /** Lấy PIN Admin ngầm cho Kiosk QR (ưu tiên từ thẻ ảo/phiên hiện tại, hội viên không phải nhập). */
-    private static String resolveKioskAdminPin(MainFrame app) throws Exception {
-        if (app.card.isVirtual() && app.virtualCards.hasCard()) {
-            String p = app.virtualCards.inserted().adminPin;
-            if (p != null && !p.isEmpty()) return p;
-        }
-        if (app.kioskAdminPin != null && !app.kioskAdminPin.isEmpty()) {
-            return app.kioskAdminPin;
-        }
-        if (app.member != null) {
-            VirtualCard vc = app.db.virtualCardByMember(app.member.maHV);
-            if (vc != null && vc.adminPin != null && !vc.adminPin.isEmpty()) {
-                return vc.adminPin;
-            }
-        }
-        return app.ensureKioskAdminPin();
     }
 
     private QrPayDialog(MainFrame app, Window owner, String adminPin, Database.GymPackage initialPkg) throws Exception {

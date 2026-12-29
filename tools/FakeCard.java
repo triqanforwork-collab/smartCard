@@ -1,4 +1,5 @@
 import javax.smartcardio.*;
+import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
@@ -16,13 +17,15 @@ public class FakeCard {
         }
         String info = String.join("\n", a[0], a[1], "01/01/2000", "0900000000", "Gói 12 tháng", "31/12/2030");
         byte[] pin = a[2].getBytes(StandardCharsets.US_ASCII), admin = "11111111".getBytes(StandardCharsets.US_ASCII);
-        byte[] i = info.getBytes(StandardCharsets.UTF_8);
-        byte[] d = new byte[2 + pin.length + admin.length + i.length];
-        d[0] = (byte) pin.length;
-        System.arraycopy(pin, 0, d, 1, pin.length);
-        d[1 + pin.length] = (byte) admin.length;
-        System.arraycopy(admin, 0, d, 2 + pin.length, admin.length);
-        System.arraycopy(i, 0, d, 2 + pin.length + admin.length, i.length);
+        byte[] id = "GYM-20260101-999999".getBytes(StandardCharsets.US_ASCII);
+        // INIT: [độ dài PIN][PIN][độ dài PIN Admin][PIN Admin][độ dài mã thẻ][mã thẻ][thông tin]
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        for (byte[] part : new byte[][]{pin, admin, id}) {
+            out.write(part.length);
+            out.writeBytes(part);
+        }
+        out.writeBytes(info.getBytes(StandardCharsets.UTF_8));
+        byte[] d = out.toByteArray();
 
         CardTerminal t = TerminalFactory.getDefault().terminals().list().stream()
                 .filter(x -> x.getName().contains("Contact Reader")).findFirst().orElseThrow();

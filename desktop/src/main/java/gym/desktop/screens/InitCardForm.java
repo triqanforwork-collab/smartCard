@@ -20,6 +20,7 @@ public class InitCardForm extends javax.swing.JPanel {
         initComponents();
         setName(MainFrame.INIT);
         gym.desktop.Ui.primary(btnInit);
+        gym.desktop.DatePicker.attach(txtNgaySinh);
     }
 
     /** This method is called from within the constructor to
@@ -38,10 +39,6 @@ public class InitCardForm extends javax.swing.JPanel {
         txtNgaySinh = new javax.swing.JTextField();
         lblSdt = new javax.swing.JLabel();
         txtSdt = new javax.swing.JTextField();
-        lblPin = new javax.swing.JLabel();
-        txtPin = new javax.swing.JPasswordField();
-        lblPin2 = new javax.swing.JLabel();
-        txtPin2 = new javax.swing.JPasswordField();
         lblAdminPin = new javax.swing.JLabel();
         txtAdminPin = new javax.swing.JPasswordField();
         lblPhoto = new javax.swing.JLabel();
@@ -63,10 +60,6 @@ public class InitCardForm extends javax.swing.JPanel {
         lblNgaySinh.setText("Ngày sinh (dd/mm/yyyy)");
 
         lblSdt.setText("Số điện thoại");
-
-        lblPin.setText("PIN ban đầu");
-
-        lblPin2.setText("Nhập lại PIN");
 
         lblAdminPin.setText("PIN Admin của phòng gym");
 
@@ -108,16 +101,12 @@ public class InitCardForm extends javax.swing.JPanel {
                             .addComponent(lblHoTen)
                             .addComponent(lblNgaySinh)
                             .addComponent(lblSdt)
-                            .addComponent(lblPin)
-                            .addComponent(lblPin2)
                             .addComponent(lblAdminPin))
                         .addGap(18, 18, 18)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(txtHoTen, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(txtNgaySinh, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(txtSdt, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtPin, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
-                            .addComponent(txtPin2, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE)
                             .addComponent(txtAdminPin, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE))))
                 .addGap(24, 24, Short.MAX_VALUE)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
@@ -152,14 +141,6 @@ public class InitCardForm extends javax.swing.JPanel {
                             .addComponent(txtSdt, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addGap(10, 10, 10)
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblPin)
-                            .addComponent(txtPin, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                            .addComponent(lblPin2)
-                            .addComponent(txtPin2, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
-                        .addGap(10, 10, 10)
-                        .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                             .addComponent(lblAdminPin)
                             .addComponent(txtAdminPin, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)))
                     .addGroup(layout.createSequentialGroup()
@@ -185,9 +166,7 @@ public class InitCardForm extends javax.swing.JPanel {
         }
         lblTitle.setText(title);
         fill(again ? app.reissue : new MemberInfo());
-        txtPin.setText("");   // không giữ PIN của lần phát hành trước
-        txtPin2.setText("");
-        txtAdminPin.setText("");
+        txtAdminPin.setText("");   // không giữ PIN của lần phát hành trước
         photoBytes = null;
         MainFrame.showPhoto(lblPhoto, null);
     }//GEN-LAST:event_formComponentShown
@@ -214,24 +193,27 @@ public class InitCardForm extends javax.swing.JPanel {
             app.requireAdmin();
             MemberInfo m = member();
             m.validate();
-            String pin = Input.pin(txtPin, txtPin2, "PIN");
+            String pin = gym.desktop.MemberService.DEFAULT_PIN;
             String admin = Input.pin(txtAdminPin, null, "PIN Admin");
-            if (pin.equals(admin)) throw new IllegalArgumentException("PIN Admin phải khác PIN của hội viên");
+            if (pin.equals(admin)) throw new IllegalArgumentException("PIN Admin không được trùng PIN mặc định của thẻ (" + pin + ")");
+            String pinNote = "\nPIN mặc định: " + pin + ". Hội viên phải đổi PIN trước khi dùng thẻ.";
             if (app.reissue != null) {
                 // Cấp lại thẻ: thay khóa công khai, chuyển số dư theo CSDL sang thẻ mới (xem MemberService.reissueCard)
-                app.members.reissueCard(pin, admin, m, photoBytes);
+                String cardId = app.members.reissueCard(pin, admin, m, photoBytes);
                 app.kioskAdminPin = admin;
                 app.reissue = null;
                 app.member = m;
-                JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ". Số dư của thẻ cũ đã được chuyển sang thẻ mới.");
+                JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ". Mã thẻ mới: " + cardId
+                        + ".\nSố dư của thẻ cũ đã được chuyển sang thẻ mới." + pinNote);
             } else {
                 // Khởi tạo thẻ, ghi ảnh, lưu hội viên + khóa công khai RSA vào CSDL (xem MemberService.issueCard)
-                app.members.issueCard(pin, admin, m, photoBytes);
+                String cardId = app.members.issueCard(pin, admin, m, photoBytes);
                 app.kioskAdminPin = admin;
                 app.member = m;
-                JOptionPane.showMessageDialog(this, "Khởi tạo thẻ thành công. Mã hội viên: " + m.maHV);
+                JOptionPane.showMessageDialog(this, "Khởi tạo thẻ thành công.\nMã hội viên: " + m.maHV + "\nMã thẻ: " + cardId + pinNote);
             }
-            app.go(MainFrame.INFO);
+            app.pinToChange = pin;   // hội viên đặt PIN riêng ngay tại quầy, hoặc Đăng xuất rồi đổi ở lần đăng nhập đầu
+            app.go(MainFrame.CHANGE_PIN);
         } catch (Exception e) {
             app.error(e);
         } finally {
@@ -273,15 +255,11 @@ public class InitCardForm extends javax.swing.JPanel {
     private javax.swing.JLabel lblHoTen;
     private javax.swing.JLabel lblNgaySinh;
     private javax.swing.JLabel lblPhoto;
-    private javax.swing.JLabel lblPin;
-    private javax.swing.JLabel lblPin2;
     private javax.swing.JLabel lblSdt;
     private javax.swing.JLabel lblTitle;
     private javax.swing.JPasswordField txtAdminPin;
     private javax.swing.JTextField txtHoTen;
     private javax.swing.JTextField txtNgaySinh;
-    private javax.swing.JPasswordField txtPin;
-    private javax.swing.JPasswordField txtPin2;
     private javax.swing.JTextField txtSdt;
     // End of variables declaration//GEN-END:variables
 

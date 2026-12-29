@@ -7,6 +7,11 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -14,7 +19,7 @@ import java.util.Map;
 /**
  * Kiểm thử khay đa thẻ ảo (thẻ mô phỏng lưu trong CSDL) và nạp tiền QR / VNPay Sandbox, không cần JCIDE.
  * Chạy (trong gym-card, sau khi build):  java -cp "%CP%" tools/VirtualCardTest.java
- * Lưu ý: thẻ ảo là bản mô phỏng bằng phần mềm (PIN, khóa nằm trong CSDL), xem mục Hạn chế trong README / HDSD.
+ * Lưu ý: thẻ ảo là bản mô phỏng bằng phần mềm (PIN lưu dạng băm, khóa RSA nằm trong CSDL), xem mục Hạn chế trong README / HDSD.
  */
 public class VirtualCardTest {
     interface Op { void run() throws Exception; }
@@ -55,11 +60,18 @@ public class VirtualCardTest {
             check("Thẻ ảo mới là thẻ trắng", !card.isInitialized());
             MemberInfo m1 = new MemberInfo();
             m1.maHV = db.nextMemberId(); m1.hoTen = "Lê Văn An"; m1.ngaySinh = "15/08/2003"; m1.sdt = "0912345678";
-            members.issueCard("1234", "87654321", m1, null);
+            String id1 = members.issueCard("1111", "87654321", m1, null);
             check("Phát hành thẻ ảo cho " + m1.maHV + ": CSDL có hội viên, khóa công khai khớp thẻ ảo",
                     m1.maHV.equals("HV001") && db.memberExists("HV001") && card.getPublicKey().equals(db.virtualPublicKey("HV001")));
+            check("Mã thẻ " + id1 + " đọc được từ thẻ và nằm trong danh sách hội viên",
+                    id1.endsWith("-000001") && card.getCardId().equals(id1) && db.members(id1).get(0).info().maHV.equals("HV001"));
             wallet.topUp("HV001", 500, "87654321", null);
             Database.GymPackage p1 = db.packages().stream().filter(p -> p.months() == 1).findFirst().orElseThrow();
+            check("Thẻ mới đòi đổi PIN do quầy đặt", card.getStatus().mustChangePin());
+            expectError("Chưa đổi PIN thì không thanh toán được", () -> wallet.payPackage(db.member("HV001"), p1), "phải đổi PIN");
+            expectError("PIN mới trùng PIN cũ bị từ chối", () -> members.changePin("HV001", "1111", "1111"), "");
+            members.changePin("HV001", "1111", "1234");
+            check("Đổi PIN xong thẻ hết đòi đổi", !card.getStatus().mustChangePin());
             MemberInfo after = wallet.payPackage(db.member("HV001"), p1);
             check("Nạp 500 rồi mua gói 1 tháng (300): số dư 200, hạn gói được ghi, giao dịch có chữ ký hợp lệ",
                     wallet.balance().balance() == 200 && after.hanGoi != null && !after.hanGoi.isEmpty()
@@ -92,6 +104,12 @@ public class VirtualCardTest {
             card.connect(CardService.VIRTUAL_READER);
             check("Admin mở khóa bằng PIN Admin, đăng nhập lại được", members.login("1234").maHV.equals("HV001"));
 
+            members.resetPin("87654321", "2468", null);
+            card.connect(CardService.VIRTUAL_READER);
+            members.login("2468");
+            check("Admin đặt lại PIN: thẻ đòi đổi PIN lần nữa", card.getStatus().mustChangePin());
+            members.changePin("HV001", "2468", "1234");
+
             System.out.println("== Check-in / check-out bằng thẻ ảo");
             card.connect(CardService.VIRTUAL_READER);
             LocalDateTime t0 = LocalDateTime.now();
@@ -103,6 +121,8 @@ public class VirtualCardTest {
             mgr.eject();
             card.disconnect();
         }
+
+        oldDatabase();
 
         System.out.println("== Nạp tiền QR (sandbox cục bộ)");
         QrPaymentServer qr = QrPaymentServer.get();
@@ -131,6 +151,58 @@ public class VirtualCardTest {
 
         System.out.printf("%nKẾT QUẢ: %d đạt, %d không đạt%n", pass, fail);
         System.exit(fail > 0 ? 1 : 0);
+    }
+
+    /** CSDL từ bản cũ còn PIN dạng rõ: mở bằng bản mới thì PIN được băm, hai cột cũ biến mất, thẻ vẫn dùng được. */
+    static void oldDatabase() throws Exception {
+        System.out.println("== Nâng cấp CSDL bản cũ (PIN thẻ ảo từng lưu dạng rõ)");
+        File f = File.createTempFile("gym-old", ".db");
+        f.deleteOnExit();
+        String url = "jdbc:sqlite:" + f.getPath();
+        try (Database db = new Database(f.getPath())) {
+            for (String label : new String[]{"PIN riêng", "PIN mặc định", "Thẻ trắng"}) db.createVirtualCard(label);
+        }
+        try (Connection c = DriverManager.getConnection(url); Statement st = c.createStatement()) {
+            st.execute("ALTER TABLE virtual_cards DROP COLUMN user_pin_hash");
+            st.execute("ALTER TABLE virtual_cards DROP COLUMN admin_pin_hash");
+            st.execute("ALTER TABLE virtual_cards DROP COLUMN must_change");
+            st.execute("ALTER TABLE virtual_cards DROP COLUMN ma_the");
+            st.execute("ALTER TABLE virtual_cards ADD COLUMN user_pin VARCHAR(16)");
+            st.execute("ALTER TABLE virtual_cards ADD COLUMN admin_pin VARCHAR(16)");
+            st.execute("UPDATE virtual_cards SET state = 1, user_pin = '73951846', admin_pin = '87654321' WHERE label = 'PIN riêng'");
+            st.execute("UPDATE virtual_cards SET state = 1, user_pin = '1111', admin_pin = '87654321' WHERE label = 'PIN mặc định'");
+        }
+        try (Database db = new Database(f.getPath())) {
+            VirtualCardManager mgr = new VirtualCardManager(db);
+            CardService card = new CardService();
+            card.setVirtualCards(mgr);
+            Map<String, VirtualCard> cards = new HashMap<>();
+            for (VirtualCard vc : db.listVirtualCards()) cards.put(vc.label, vc);
+
+            mgr.insert(cards.get("PIN riêng"));
+            card.connect(CardService.VIRTUAL_READER);
+            card.verifyPin("73951846");
+            card.unblock("87654321");
+            check("PIN hội viên và PIN Admin cũ vẫn dùng được, thẻ đã có PIN riêng không bị đòi đổi", !card.getStatus().mustChangePin());
+            check("Thẻ từ bản cũ chưa có mã thẻ: trả về rỗng", card.getCardId().isEmpty());
+            card.disconnect();
+            mgr.eject();
+
+            mgr.insert(cards.get("PIN mặc định"));
+            card.connect(CardService.VIRTUAL_READER);
+            card.verifyPin("1111");
+            check("Thẻ đang dùng PIN mặc định 1111 thì bị đòi đổi PIN", card.getStatus().mustChangePin());
+            card.disconnect();
+            mgr.eject();
+        }
+        try (Connection c = DriverManager.getConnection(url)) {
+            boolean left = false;
+            try (ResultSet rs = c.getMetaData().getColumns(null, null, "virtual_cards", null)) {
+                while (rs.next()) left |= rs.getString("COLUMN_NAME").matches("user_pin|admin_pin");
+            }
+            check("CSDL không còn cột PIN dạng rõ", !left);
+        }
+        check("Trong file CSDL không còn sót PIN cũ", !Files.readString(f.toPath(), StandardCharsets.ISO_8859_1).contains("73951846"));
     }
 
     static Map<String, String> parse(String query) {

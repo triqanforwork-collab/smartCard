@@ -111,6 +111,13 @@ public class PinForm extends javax.swing.JPanel {
             if (warning != null) {
                 JOptionPane.showMessageDialog(this, warning, "Cảnh báo đối chiếu số dư", JOptionPane.WARNING_MESSAGE);
             }
+            app.pinToChange = app.card.getStatus().mustChangePin() ? pin : null;
+            if (app.pinToChange != null) {
+                JOptionPane.showMessageDialog(this, "Thẻ đang dùng PIN do quầy đặt.\nHãy đặt mã PIN mới của riêng bạn để tiếp tục.",
+                        "Đổi PIN lần đầu", JOptionPane.INFORMATION_MESSAGE);
+                app.go(MainFrame.CHANGE_PIN);
+                return;
+            }
             app.go(MainFrame.INFO);
         } catch (gym.desktop.CardService.CardError e) {
             // Thẻ khóa PIN: mở khóa / đặt lại PIN là việc của nhân viên quầy (Quản trị → Mở khóa thẻ)

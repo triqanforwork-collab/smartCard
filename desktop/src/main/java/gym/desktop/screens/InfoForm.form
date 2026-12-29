@@ -18,109 +18,112 @@
 
   <Layout>
     <DimensionLayout dim="0">
-      <Group type="103" groupAlignment="0" attributes="0"><Group type="102" alignment="0" attributes="0"><EmptySpace min="-2" pref="24" max="-2" attributes="0"/><Group type="103" groupAlignment="0" attributes="0"><Component id="lblTitle" min="-2" max="-2" attributes="0"/><Group type="102" attributes="0"><Component id="lblPhoto" min="-2" pref="100" max="-2" attributes="0"/><EmptySpace min="-2" pref="16" max="-2" attributes="0"/><Group type="103" groupAlignment="0" attributes="0"><Component id="txtHoTen" min="-2" pref="360" max="-2" attributes="0"/><Group type="102" attributes="0"><Component id="lblMaHV" min="-2" max="-2" attributes="0"/><EmptySpace min="-2" pref="8" max="-2" attributes="0"/><Component id="txtMaHV" min="-2" pref="200" max="-2" attributes="0"/></Group></Group></Group><Component id="lblSection1" min="-2" max="-2" attributes="0"/><Component id="sep1" min="-2" pref="600" max="-2" attributes="0"/><Group type="102" attributes="0"><Group type="103" groupAlignment="0" attributes="0"><Component id="lblNgaySinh" min="-2" max="-2" attributes="0"/><Component id="lblSdt" min="-2" max="-2" attributes="0"/><Component id="lblGoiTap" min="-2" max="-2" attributes="0"/><Component id="lblHanGoi" min="-2" max="-2" attributes="0"/><Component id="lblBalance" min="-2" max="-2" attributes="0"/></Group><EmptySpace min="-2" pref="24" max="-2" attributes="0"/><Group type="103" groupAlignment="0" attributes="0"><Component id="txtNgaySinh" min="-2" pref="300" max="-2" attributes="0"/><Component id="txtSdt" min="-2" pref="300" max="-2" attributes="0"/><Component id="txtGoiTap" min="-2" pref="300" max="-2" attributes="0"/><Component id="txtHanGoi" min="-2" pref="300" max="-2" attributes="0"/><Component id="txtBalance" min="-2" pref="300" max="-2" attributes="0"/></Group></Group><Component id="lblSection2" min="-2" max="-2" attributes="0"/><Component id="sep2" min="-2" pref="600" max="-2" attributes="0"/></Group><EmptySpace pref="24" max="32767" attributes="0"/></Group><Group type="102" alignment="1" attributes="0"><EmptySpace max="32767" attributes="0"/><Component id="btnLogout" min="-2" max="-2" attributes="0"/><EmptySpace type="related" max="-2" attributes="0"/><Component id="btnChangePin" min="-2" max="-2" attributes="0"/><EmptySpace type="related" max="-2" attributes="0"/><Component id="btnHistory" min="-2" max="-2" attributes="0"/><EmptySpace type="related" max="-2" attributes="0"/><Component id="btnTopUp" min="-2" max="-2" attributes="0"/><EmptySpace type="related" max="-2" attributes="0"/><Component id="btnPay" min="-2" max="-2" attributes="0"/><EmptySpace type="related" max="-2" attributes="0"/><Component id="btnEdit" min="-2" max="-2" attributes="0"/><EmptySpace min="-2" pref="24" max="-2" attributes="0"/></Group></Group>
+      <Group type="103" groupAlignment="0" attributes="0">
+          <Group type="102" alignment="0" attributes="0">
+              <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="0" attributes="0">
+                  <Group type="102" alignment="0" attributes="0">
+                      <Component id="lblPhoto" min="-2" pref="124" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="22" max="-2" attributes="0"/>
+                      <Group type="103" groupAlignment="0" attributes="0">
+                          <Component alignment="0" id="lblHoTen" min="0" max="32767" attributes="0"/>
+                          <Component alignment="0" id="lblMaHV" min="0" max="32767" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
+                      <Component id="btnChangePin" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace max="-2" attributes="0"/>
+                      <Component id="btnLogout" min="-2" max="-2" attributes="0"/>
+                  </Group>
+                  <Component alignment="0" id="sep1" max="32767" attributes="0"/>
+                  <Component alignment="0" id="sep2" max="32767" attributes="0"/>
+                  <Component alignment="0" id="sep3" max="32767" attributes="0"/>
+                  <Component alignment="0" id="sep4" max="32767" attributes="0"/>
+                  <Group type="102" alignment="0" attributes="0">
+                      <Group type="103" groupAlignment="0" attributes="0">
+                          <Component alignment="0" id="capBalance" min="-2" max="-2" attributes="0"/>
+                          <Component alignment="0" id="capGoiTap" min="-2" max="-2" attributes="0"/>
+                          <Component alignment="0" id="capCaNhan" min="-2" max="-2" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="-2" pref="48" max="-2" attributes="0"/>
+                      <Group type="103" groupAlignment="0" attributes="0">
+                          <Component alignment="0" id="lblBalance" min="0" max="32767" attributes="0"/>
+                          <Component alignment="0" id="lblGoiTap" min="0" max="32767" attributes="0"/>
+                          <Component alignment="0" id="lblHanGoi" min="0" max="32767" attributes="0"/>
+                          <Component alignment="0" id="lblNgaySinh" min="0" max="32767" attributes="0"/>
+                          <Component alignment="0" id="lblSdt" min="0" max="32767" attributes="0"/>
+                      </Group>
+                      <EmptySpace min="-2" pref="18" max="-2" attributes="0"/>
+                      <Group type="103" groupAlignment="1" attributes="0">
+                          <Group type="102" alignment="1" attributes="0">
+                              <Component id="btnHistory" min="-2" max="-2" attributes="0"/>
+                              <EmptySpace max="-2" attributes="0"/>
+                              <Component id="btnTopUp" min="-2" max="-2" attributes="0"/>
+                          </Group>
+                          <Component alignment="1" id="btnPay" min="-2" max="-2" attributes="0"/>
+                          <Component alignment="1" id="btnEdit" min="-2" max="-2" attributes="0"/>
+                      </Group>
+                  </Group>
+              </Group>
+              <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
+          </Group>
+      </Group>
     </DimensionLayout>
     <DimensionLayout dim="1">
-      <Group type="103" groupAlignment="0" attributes="0"><Group type="102" alignment="0" attributes="0"><EmptySpace min="-2" pref="20" max="-2" attributes="0"/><Component id="lblTitle" min="-2" max="-2" attributes="0"/><EmptySpace min="-2" pref="20" max="-2" attributes="0"/><Group type="103" groupAlignment="0" attributes="0"><Component id="lblPhoto" min="-2" pref="120" max="-2" attributes="0"/><Group type="102" attributes="0"><EmptySpace min="-2" pref="28" max="-2" attributes="0"/><Component id="txtHoTen" min="-2" max="-2" attributes="0"/><EmptySpace min="-2" pref="6" max="-2" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="lblMaHV" min="-2" max="-2" attributes="0"/><Component alignment="3" id="txtMaHV" min="-2" max="-2" attributes="0"/></Group></Group></Group><EmptySpace min="-2" pref="24" max="-2" attributes="0"/><Component id="lblSection1" min="-2" max="-2" attributes="0"/><EmptySpace min="-2" pref="4" max="-2" attributes="0"/><Component id="sep1" min="-2" pref="10" max="-2" attributes="0"/><EmptySpace min="-2" pref="4" max="-2" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="lblNgaySinh" min="-2" max="-2" attributes="0"/><Component alignment="3" id="txtNgaySinh" min="-2" max="-2" attributes="0"/></Group><EmptySpace min="-2" pref="6" max="-2" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="lblSdt" min="-2" max="-2" attributes="0"/><Component alignment="3" id="txtSdt" min="-2" max="-2" attributes="0"/></Group><EmptySpace min="-2" pref="20" max="-2" attributes="0"/><Component id="lblSection2" min="-2" max="-2" attributes="0"/><EmptySpace min="-2" pref="4" max="-2" attributes="0"/><Component id="sep2" min="-2" pref="10" max="-2" attributes="0"/><EmptySpace min="-2" pref="4" max="-2" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="lblGoiTap" min="-2" max="-2" attributes="0"/><Component alignment="3" id="txtGoiTap" min="-2" max="-2" attributes="0"/></Group><EmptySpace min="-2" pref="6" max="-2" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="lblHanGoi" min="-2" max="-2" attributes="0"/><Component alignment="3" id="txtHanGoi" min="-2" max="-2" attributes="0"/></Group><EmptySpace min="-2" pref="6" max="-2" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="lblBalance" min="-2" max="-2" attributes="0"/><Component alignment="3" id="txtBalance" min="-2" max="-2" attributes="0"/></Group><EmptySpace pref="24" max="32767" attributes="0"/><Group type="103" groupAlignment="3" attributes="0"><Component alignment="3" id="btnLogout" min="-2" max="-2" attributes="0"/><Component alignment="3" id="btnChangePin" min="-2" max="-2" attributes="0"/><Component alignment="3" id="btnHistory" min="-2" max="-2" attributes="0"/><Component alignment="3" id="btnTopUp" min="-2" max="-2" attributes="0"/><Component alignment="3" id="btnPay" min="-2" max="-2" attributes="0"/><Component alignment="3" id="btnEdit" min="-2" max="-2" attributes="0"/></Group><EmptySpace min="-2" pref="20" max="-2" attributes="0"/></Group></Group>
+      <Group type="103" groupAlignment="0" attributes="0">
+          <Group type="102" alignment="0" attributes="0">
+              <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="1" attributes="0">
+                  <Component alignment="1" id="lblPhoto" min="-2" pref="154" max="-2" attributes="0"/>
+                  <Group type="102" alignment="1" attributes="0">
+                      <Component id="lblHoTen" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                      <Component id="lblMaHV" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="4" max="-2" attributes="0"/>
+                  </Group>
+                  <Component alignment="1" id="btnChangePin" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="1" id="btnLogout" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
+              <Component id="sep1" min="-2" pref="2" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="15" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="2" attributes="0">
+                  <Component alignment="2" id="capBalance" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="2" id="lblBalance" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="2" id="btnHistory" min="-2" max="-2" attributes="0"/>
+                  <Component alignment="2" id="btnTopUp" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace min="-2" pref="15" max="-2" attributes="0"/>
+              <Component id="sep2" min="-2" pref="2" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="2" attributes="0">
+                  <Component alignment="2" id="capGoiTap" min="-2" max="-2" attributes="0"/>
+                  <Group type="102" alignment="2" attributes="0">
+                      <Component id="lblGoiTap" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="3" max="-2" attributes="0"/>
+                      <Component id="lblHanGoi" min="-2" max="-2" attributes="0"/>
+                  </Group>
+                  <Component alignment="2" id="btnPay" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
+              <Component id="sep3" min="-2" pref="2" max="-2" attributes="0"/>
+              <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
+              <Group type="103" groupAlignment="2" attributes="0">
+                  <Component alignment="2" id="capCaNhan" min="-2" max="-2" attributes="0"/>
+                  <Group type="102" alignment="2" attributes="0">
+                      <Component id="lblNgaySinh" min="-2" max="-2" attributes="0"/>
+                      <EmptySpace min="-2" pref="3" max="-2" attributes="0"/>
+                      <Component id="lblSdt" min="-2" max="-2" attributes="0"/>
+                  </Group>
+                  <Component alignment="2" id="btnEdit" min="-2" max="-2" attributes="0"/>
+              </Group>
+              <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
+              <Component id="sep4" min="-2" pref="2" max="-2" attributes="0"/>
+              <EmptySpace min="20" pref="20" max="32767" attributes="0"/>
+          </Group>
+      </Group>
     </DimensionLayout>
   </Layout>
   <SubComponents>
-    <Component class="javax.swing.JLabel" name="lblTitle">
-      <Properties>
-        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="22" style="1"/>
-        </Property>
-        <Property name="text" type="java.lang.String" value="Thông tin hội viên"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblMaHV">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Mã hội viên"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtMaHV">
-      <Properties>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtHoTen">
-      <Properties>
-        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="18" style="1"/>
-        </Property>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblNgaySinh">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Ngày sinh"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtNgaySinh">
-      <Properties>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblSdt">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Số điện thoại"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtSdt">
-      <Properties>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblGoiTap">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Gói tập"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtGoiTap">
-      <Properties>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblHanGoi">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Hạn gói"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtHanGoi">
-      <Properties>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblBalance">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Số dư"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JTextField" name="txtBalance">
-      <Properties>
-        <Property name="editable" type="boolean" value="false"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblSection1">
-      <Properties>
-        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="14" style="1"/>
-        </Property>
-        <Property name="text" type="java.lang.String" value="Thông tin cá nhân"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JSeparator" name="sep1">
-    </Component>
-    <Component class="javax.swing.JLabel" name="lblSection2">
-      <Properties>
-        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
-          <Font name="Segoe UI" size="14" style="1"/>
-        </Property>
-        <Property name="text" type="java.lang.String" value="Gói tập và số dư"/>
-      </Properties>
-    </Component>
-    <Component class="javax.swing.JSeparator" name="sep2">
-    </Component>
     <Component class="javax.swing.JLabel" name="lblPhoto">
       <Properties>
         <Property name="border" type="javax.swing.border.Border" editor="org.netbeans.modules.form.editors2.BorderEditor">
@@ -133,6 +136,94 @@
         <Property name="horizontalAlignment" type="int" value="0"/>
         <Property name="text" type="java.lang.String" value="Chưa có ảnh"/>
       </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblHoTen">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="28" style="1"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Họ tên"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblMaHV">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Mã hội viên:"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="capBalance">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Số dư"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblBalance">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="0 VNĐ"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="capGoiTap">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Gói tập"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblGoiTap">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Chưa có gói tập"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblHanGoi">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Hạn gói"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="capCaNhan">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Cá nhân"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblNgaySinh">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Sinh ngày:"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JLabel" name="lblSdt">
+      <Properties>
+        <Property name="font" type="java.awt.Font" editor="org.netbeans.beaninfo.editors.FontEditor">
+          <Font name="Segoe UI" size="15" style="0"/>
+        </Property>
+        <Property name="text" type="java.lang.String" value="Số điện thoại:"/>
+      </Properties>
+    </Component>
+    <Component class="javax.swing.JSeparator" name="sep1">
+    </Component>
+    <Component class="javax.swing.JSeparator" name="sep2">
+    </Component>
+    <Component class="javax.swing.JSeparator" name="sep3">
+    </Component>
+    <Component class="javax.swing.JSeparator" name="sep4">
     </Component>
     <Component class="javax.swing.JButton" name="btnLogout">
       <Properties>

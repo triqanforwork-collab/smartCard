@@ -13,6 +13,7 @@ import java.util.Arrays;
 /**
  * Mô phỏng một thẻ thông minh Java Card lưu bền vững trong CSDL (bảng virtual_cards).
  * Thực thi đúng giao thức APDU của GymApplet (PIN, khóa 3 lần, RSA-1024, ví, ảnh).
+ * PIN chỉ lưu dạng băm PBKDF2; thông tin, ảnh và khóa riêng RSA của thẻ ảo không được mã hóa như trên thẻ thật.
  */
 public class VirtualCard {
     public final String id;
@@ -21,8 +22,12 @@ public class VirtualCard {
     public int state;
     public int pinTries = 3;
     public int adminTries = 3;
-    public String userPin;
-    public String adminPin;
+    /** Bản băm PIN hội viên và PIN Admin, xem Database.hashPin. */
+    byte[] userPinHash, adminPinHash;
+    /** Mã thẻ, ví dụ GYM-20261216-000001. */
+    public String cardId;
+    /** PIN hiện tại do quầy đặt, hội viên chưa đổi. */
+    public boolean mustChangePin;
     public byte[] infoBytes;
     public byte[] photoBytes;
     public long balance;
@@ -38,6 +43,19 @@ public class VirtualCard {
         this.label = label;
         this.createdAt = createdAt;
         this.state = CardService.STATE_BLANK;
+    }
+
+    /** Đặt PIN hội viên. byDesk = true: PIN do quầy đặt, hội viên phải đổi trước khi dùng thẻ. */
+    void setUserPin(String pin, boolean byDesk) {
+        userPinHash = Database.hashPin(pin);
+        mustChangePin = byDesk;
+        pinTries = 3;
+        state = CardService.STATE_READY;
+    }
+
+    void setAdminPin(String pin) {
+        adminPinHash = Database.hashPin(pin);
+        adminTries = 3;
     }
 
     public boolean isInitialized() {
@@ -57,6 +75,7 @@ public class VirtualCard {
         try {
             return switch (ins) {
                 case CardService.INS_GET_STATUS -> getStatus();
+                case CardService.INS_GET_CARD_ID -> getCardId();
                 case CardService.INS_INIT -> { init(d, db); yield new byte[0]; }
                 case CardService.INS_VERIFY_PIN -> { verifyPin(d, db); yield new byte[0]; }
                 case CardService.INS_CHANGE_PIN -> { changePin(d, db); yield new byte[0]; }
@@ -82,7 +101,12 @@ public class VirtualCard {
     private byte[] getStatus() {
         int s = state == CardService.STATE_BLANK ? CardService.STATE_BLANK
                 : (pinTries == 0 ? CardService.STATE_BLOCKED : CardService.STATE_READY);
-        return new byte[]{(byte) s, (byte) pinTries};
+        return new byte[]{(byte) s, (byte) pinTries, (byte) (mustChangePin ? 1 : 0)};
+    }
+
+    private byte[] getCardId() throws CardService.CardError {
+        requireInitialized();
+        return cardId == null ? new byte[0] : cardId.getBytes(StandardCharsets.US_ASCII); // null: thẻ lưu từ bản cũ
     }
 
     private void init(byte[] d, Database db) throws CardService.CardError, SQLException {
@@ -95,9 +119,14 @@ public class VirtualCard {
         pos += pinLen;
 
         int admLen = d[pos++] & 0xFF;
-        if (pos + admLen > d.length) throw error(0x6700);
+        if (pos + admLen >= d.length) throw error(0x6700);
         String adm = ascii(d, pos, admLen);
         pos += admLen;
+
+        int idLen = d[pos++] & 0xFF;
+        if (idLen < 1 || idLen > 20 || pos + idLen > d.length) throw error(0x6700);
+        String id = ascii(d, pos, idLen);
+        pos += idLen;
 
         checkPinFormat(pin);
         checkPinFormat(adm);
@@ -115,15 +144,13 @@ public class VirtualCard {
             throw new CardService.CardError(0, "Không sinh được khóa RSA trên thẻ ảo");
         }
 
-        this.userPin = pin;
-        this.adminPin = adm;
+        setUserPin(pin, true);
+        setAdminPin(adm);
+        this.cardId = id;
         this.infoBytes = info;
         this.photoBytes = new byte[0];
         this.balance = 0;
         this.txCount = 0;
-        this.pinTries = 3;
-        this.adminTries = 3;
-        this.state = CardService.STATE_READY;
         this.pinVerified = false;
         syncLabelFromInfo();
         db.saveVirtualCard(this);
@@ -146,10 +173,9 @@ public class VirtualCard {
         String newPin = ascii(d, 1 + oldLen, d.length - 1 - oldLen);
         checkPinFormat(oldPin);
         checkPinFormat(newPin);
+        if (newPin.equals(oldPin)) throw error(0x6A80);
         checkUserPin(oldPin, db);
-        userPin = newPin;
-        pinTries = 3;
-        state = CardService.STATE_READY;
+        setUserPin(newPin, false);
         pinVerified = true;
         db.saveVirtualCard(this);
     }
@@ -174,9 +200,7 @@ public class VirtualCard {
         checkPinFormat(adm);
         checkPinFormat(newPin);
         checkAdminPin(adm, db);
-        userPin = newPin;
-        pinTries = 3;
-        state = CardService.STATE_READY;
+        setUserPin(newPin, true);
         pinVerified = false;
         db.saveVirtualCard(this);
     }
@@ -191,8 +215,7 @@ public class VirtualCard {
         checkPinFormat(oldAdm);
         checkPinFormat(newAdm);
         checkAdminPin(oldAdm, db);
-        adminPin = newAdm;
-        adminTries = 3;
+        setAdminPin(newAdm);
         db.saveVirtualCard(this);
     }
 
@@ -202,7 +225,7 @@ public class VirtualCard {
     }
 
     private void updateInfo(byte[] d, Database db) throws CardService.CardError, SQLException {
-        requirePin();
+        requireOwnPin();
         if (d.length > 200) throw error(0x6700);
         infoBytes = d.clone();
         syncLabelFromInfo();
@@ -252,6 +275,7 @@ public class VirtualCard {
             checkPinFormat(adm);
             checkAdminPin(adm, db);
         } else {
+            requireOwnPin();
             if (d.length != 20) throw error(0x6700);
         }
 
@@ -327,9 +351,14 @@ public class VirtualCard {
         if (!pinVerified) throw error(0x6982);
     }
 
+    private void requireOwnPin() throws CardService.CardError {
+        requirePin();
+        if (mustChangePin) throw error(0x6911);
+    }
+
     private void checkUserPin(String pin, Database db) throws CardService.CardError, SQLException {
         if (pinTries == 0) throw error(0x6983);
-        if (!pin.equals(userPin)) {
+        if (!Database.matchesPin(pin, userPinHash)) {
             pinTries--;
             if (pinTries == 0) state = CardService.STATE_BLOCKED;
             db.saveVirtualCard(this);
@@ -342,7 +371,7 @@ public class VirtualCard {
 
     private void checkAdminPin(String adm, Database db) throws CardService.CardError, SQLException {
         if (adminTries == 0) throw error(0x6983);
-        if (!adm.equals(adminPin)) {
+        if (!Database.matchesPin(adm, adminPinHash)) {
             adminTries--;
             db.saveVirtualCard(this);
             throw error(adminTries == 0 ? 0x6983 : (0x63C0 | adminTries));

@@ -21,7 +21,7 @@ import java.util.List;
  * Bảng được tự tạo khi chạy lần đầu.
  * Lưu bản sao thông tin hội viên để tra cứu, khóa công khai RSA của từng thẻ, lịch sử giao dịch,
  * lượt check-in, gói tập, tài khoản Admin và nhật ký hoạt động.
- * Không lưu PIN hay khóa AES: những thứ đó chỉ nằm trên thẻ.
+ * Không lưu khóa AES, không lưu PIN dạng rõ: PIN Admin và PIN của thẻ ảo chỉ có bản băm PBKDF2.
  */
 public class Database implements AutoCloseable {
     static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
@@ -41,8 +41,8 @@ public class Database implements AutoCloseable {
                               String note, boolean verified, String time) {
     }
 
-    /** Một dòng trong danh sách hội viên: thông tin, trạng thái thẻ, thẻ thứ mấy, số lượt tập. */
-    public record Member(MemberInfo info, String status, int cardNo, int checkins) {
+    /** Một dòng trong danh sách hội viên: thông tin, trạng thái thẻ, thẻ thứ mấy, mã thẻ (null nếu thẻ phát hành từ bản cũ), số lượt tập. */
+    public record Member(MemberInfo info, String status, int cardNo, String cardId, int checkins) {
     }
 
     /** Số dư và số giao dịch mà CSDL ghi nhận cho thẻ hiện tại của hội viên. */
@@ -175,8 +175,6 @@ public class Database implements AutoCloseable {
                         state       INTEGER NOT NULL DEFAULT 0,
                         pin_tries   INTEGER NOT NULL DEFAULT 3,
                         admin_tries INTEGER NOT NULL DEFAULT 3,
-                        user_pin    VARCHAR(16),
-                        admin_pin   VARCHAR(16),
                         info_bytes  BLOB,
                         photo_bytes BLOB,
                         balance     BIGINT NOT NULL DEFAULT 0,
@@ -193,6 +191,13 @@ public class Database implements AutoCloseable {
             addColumnIfMissing("admins", "rec_salt", "BLOB");
             addColumnIfMissing("admins", "rec_hash", "BLOB");
             addColumnIfMissing("lost_cards", "ly_do", "VARCHAR(30) NOT NULL DEFAULT '" + LOST + "'");
+            addColumnIfMissing("members", "ma_the", "VARCHAR(20)");
+            addColumnIfMissing("lost_cards", "ma_the", "VARCHAR(20)");
+            addColumnIfMissing("virtual_cards", "ma_the", "VARCHAR(20)");
+            addColumnIfMissing("virtual_cards", "must_change", "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing("virtual_cards", "user_pin_hash", "BLOB");
+            addColumnIfMissing("virtual_cards", "admin_pin_hash", "BLOB");
+            hashOldVirtualPins(st);
             // Giờ check-out của lượt tập; lượt có từ trước khi có cột này coi như đã đóng ("-")
             if (addColumnIfMissing("checkins", "ra_luc", "VARCHAR(20)")) {
                 st.execute("UPDATE checkins SET ra_luc = '" + CLOSED + "'");
@@ -205,11 +210,37 @@ public class Database implements AutoCloseable {
         }
     }
 
+    /** CSDL từ bản cũ lưu PIN thẻ ảo dạng rõ (cột user_pin, admin_pin): băm lại rồi xóa hẳn hai cột đó. */
+    private void hashOldVirtualPins(Statement st) throws SQLException {
+        if (!hasColumn("virtual_cards", "user_pin")) return;
+        List<String[]> old = new ArrayList<>();
+        try (ResultSet rs = st.executeQuery("SELECT id, user_pin, admin_pin FROM virtual_cards WHERE user_pin IS NOT NULL")) {
+            while (rs.next()) old.add(new String[]{rs.getString(1), rs.getString(2), rs.getString(3)});
+        }
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE virtual_cards SET user_pin_hash = ?, admin_pin_hash = ?, must_change = ? WHERE id = ?")) {
+            for (String[] c : old) {
+                ps.setBytes(1, hashPin(c[1]));
+                ps.setBytes(2, hashPin(c[2]));
+                ps.setInt(3, MemberService.DEFAULT_PIN.equals(c[1]) ? 1 : 0);
+                ps.setString(4, c[0]);
+                ps.executeUpdate();
+            }
+        }
+        st.execute("ALTER TABLE virtual_cards DROP COLUMN user_pin");
+        st.execute("ALTER TABLE virtual_cards DROP COLUMN admin_pin");
+        if (!mysql) st.execute("VACUUM"); // SQLite giữ dữ liệu đã xóa trong file cho tới khi dọn
+    }
+
+    private boolean hasColumn(String table, String column) throws SQLException {
+        try (ResultSet rs = conn.getMetaData().getColumns(conn.getCatalog(), null, table, column)) {
+            return rs.next();
+        }
+    }
+
     /** Thêm cột nếu chưa có; trả true nếu vừa thêm. */
     private boolean addColumnIfMissing(String table, String column, String definition) throws SQLException {
-        try (ResultSet rs = conn.getMetaData().getColumns(conn.getCatalog(), null, table, column)) {
-            if (rs.next()) return false;
-        }
+        if (hasColumn(table, column)) return false;
         try (Statement st = conn.createStatement()) {
             st.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition);
         }
@@ -434,6 +465,19 @@ public class Database implements AutoCloseable {
         return salt;
     }
 
+    /** Bản băm một PIN của thẻ ảo: [salt 16][PBKDF2 32]. */
+    static byte[] hashPin(String pin) {
+        byte[] salt = newSalt();
+        return CardService.concat(salt, pbkdf2(pin.toCharArray(), salt, PBKDF2_ITERATIONS));
+    }
+
+    /** PIN có khớp bản băm do hashPin tạo ra không. */
+    static boolean matchesPin(String pin, byte[] saltAndHash) {
+        byte[] salt = Arrays.copyOf(saltAndHash, 16);
+        return MessageDigest.isEqual(pbkdf2(pin.toCharArray(), salt, PBKDF2_ITERATIONS),
+                Arrays.copyOfRange(saltAndHash, 16, saltAndHash.length));
+    }
+
     static byte[] pbkdf2(char[] password, byte[] salt, int iterations) {
         try {
             PBEKeySpec spec = new PBEKeySpec(password, salt, iterations, 256);
@@ -445,11 +489,11 @@ public class Database implements AutoCloseable {
 
     // ==================== Hội viên ====================
 
-    /** Lưu hội viên mới khi phát hành thẻ, kèm khóa công khai RSA của thẻ. */
-    public void addMember(MemberInfo m, PublicKey cardKey) throws SQLException {
+    /** Lưu hội viên mới khi phát hành thẻ, kèm mã thẻ và khóa công khai RSA của thẻ. */
+    public void addMember(MemberInfo m, PublicKey cardKey, String cardId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
-                INSERT INTO members (ma_hv, ho_ten, ngay_sinh, sdt, goi_tap, han_goi, public_key, created_at, pin_admin_ver)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)""")) {
+                INSERT INTO members (ma_hv, ho_ten, ngay_sinh, sdt, goi_tap, han_goi, public_key, created_at, pin_admin_ver, ma_the)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")) {
             ps.setString(1, m.maHV);
             ps.setString(2, m.hoTen);
             ps.setString(3, m.ngaySinh);
@@ -459,6 +503,7 @@ public class Database implements AutoCloseable {
             ps.setBytes(7, cardKey.getEncoded());
             ps.setString(8, now());
             ps.setInt(9, adminPinVersion());
+            ps.setString(10, cardId);
             ps.executeUpdate();
         }
     }
@@ -486,15 +531,13 @@ public class Database implements AutoCloseable {
         }
     }
 
-    /** Danh sách hội viên kèm trạng thái thẻ và số lượt tập; keyword tìm theo mã, tên hoặc số điện thoại. */
+    /** Danh sách hội viên kèm trạng thái thẻ và số lượt tập; keyword tìm theo mã, tên, số điện thoại hoặc mã thẻ. */
     public List<Member> members(String keyword) throws SQLException {
         String k = "%" + (keyword == null ? "" : keyword.trim()) + "%";
         try (PreparedStatement ps = conn.prepareStatement("""
                 SELECT m.*, (SELECT COUNT(*) FROM checkins c WHERE c.ma_hv = m.ma_hv) AS luot
-                FROM members m WHERE ma_hv LIKE ? OR ho_ten LIKE ? OR sdt LIKE ? ORDER BY ma_hv""")) {
-            ps.setString(1, k);
-            ps.setString(2, k);
-            ps.setString(3, k);
+                FROM members m WHERE ma_hv LIKE ? OR ho_ten LIKE ? OR sdt LIKE ? OR ma_the LIKE ? ORDER BY ma_hv""")) {
+            for (int i = 1; i <= 4; i++) ps.setString(i, k);
             List<Member> list = new ArrayList<>();
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
@@ -505,7 +548,8 @@ public class Database implements AutoCloseable {
                     m.sdt = rs.getString("sdt");
                     m.goiTap = rs.getString("goi_tap");
                     m.hanGoi = rs.getString("han_goi");
-                    list.add(new Member(m, rs.getString("trang_thai"), rs.getInt("the_so"), rs.getInt("luot")));
+                    list.add(new Member(m, rs.getString("trang_thai"), rs.getInt("the_so"),
+                            rs.getString("ma_the"), rs.getInt("luot")));
                 }
             }
             return list;
@@ -556,8 +600,8 @@ public class Database implements AutoCloseable {
      */
     public void disableCard(String maHV, String reason) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
-                INSERT INTO lost_cards (ma_hv, the_so, public_key, thoi_gian, ly_do)
-                SELECT ma_hv, the_so, public_key, ?, ? FROM members WHERE ma_hv = ?""")) {
+                INSERT INTO lost_cards (ma_hv, the_so, ma_the, public_key, thoi_gian, ly_do)
+                SELECT ma_hv, the_so, ma_the, public_key, ?, ? FROM members WHERE ma_hv = ?""")) {
             ps.setString(1, now());
             ps.setString(2, reason);
             ps.setString(3, maHV);
@@ -583,11 +627,11 @@ public class Database implements AutoCloseable {
         return false;
     }
 
-    /** Cấp lại thẻ: thay khóa công khai bằng khóa của thẻ mới, tăng số thứ tự thẻ, trạng thái về Hoạt động. */
-    public void reissue(MemberInfo m, PublicKey newKey) throws SQLException {
+    /** Cấp lại thẻ: thay khóa công khai và mã thẻ bằng của thẻ mới, tăng số thứ tự thẻ, trạng thái về Hoạt động. */
+    public void reissue(MemberInfo m, PublicKey newKey, String cardId) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
                 UPDATE members SET public_key = ?, the_so = the_so + 1, trang_thai = ?, pin_admin_ver = ?,
-                    ho_ten = ?, ngay_sinh = ?, sdt = ?, goi_tap = ?, han_goi = ? WHERE ma_hv = ?""")) {
+                    ho_ten = ?, ngay_sinh = ?, sdt = ?, goi_tap = ?, han_goi = ?, ma_the = ? WHERE ma_hv = ?""")) {
             ps.setBytes(1, newKey.getEncoded());
             ps.setString(2, ACTIVE);
             ps.setInt(3, adminPinVersion());
@@ -596,7 +640,8 @@ public class Database implements AutoCloseable {
             ps.setString(6, m.sdt);
             ps.setString(7, m.goiTap);
             ps.setString(8, m.hanGoi);
-            ps.setString(9, m.maHV);
+            ps.setString(9, cardId);
+            ps.setString(10, m.maHV);
             ps.executeUpdate();
         }
     }
@@ -781,6 +826,23 @@ public class Database implements AutoCloseable {
         return String.format("HV%03d", max + 1);
     }
 
+    /** Đơn vị cấp thẻ, phần đầu của mã thẻ. */
+    static final String ISSUER = "GYM";
+
+    /**
+     * Mã thẻ kế tiếp: đơn vị cấp - ngày cấp - số thứ tự cấp, ví dụ GYM-20261216-000001.
+     * Mã hội viên đi theo người, mã thẻ đi theo tấm thẻ: cấp lại thẻ thì mã mới. Số thứ tự chạy liên tục qua các ngày
+     * và tính cả thẻ đã vô hiệu (lost_cards) nên không trùng.
+     */
+    public String nextCardId(LocalDate day) throws SQLException {
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("""
+                SELECT MAX(stt) FROM (SELECT SUBSTR(ma_the, -6) AS stt FROM members
+                    UNION ALL SELECT SUBSTR(ma_the, -6) FROM lost_cards) t""")) {
+            rs.next();
+            return String.format("%s-%s-%06d", ISSUER, day.format(DateTimeFormatter.BASIC_ISO_DATE), rs.getInt(1) + 1);
+        }
+    }
+
     /** Hội viên có mã đúng bằng maHV (không tìm gần đúng); null nếu không có. */
     public MemberInfo member(String maHV) throws SQLException {
         return findMembers(maHV).stream().filter(m -> m.maHV.equals(maHV)).findFirst().orElse(null);
@@ -935,23 +997,25 @@ public class Database implements AutoCloseable {
         try (PreparedStatement ps = conn.prepareStatement("""
                 UPDATE virtual_cards
                 SET label = ?, ma_hv = ?, state = ?, pin_tries = ?, admin_tries = ?,
-                    user_pin = ?, admin_pin = ?, info_bytes = ?, photo_bytes = ?,
-                    balance = ?, tx_count = ?, rsa_pub = ?, rsa_priv = ?
+                    user_pin_hash = ?, admin_pin_hash = ?, info_bytes = ?, photo_bytes = ?,
+                    balance = ?, tx_count = ?, rsa_pub = ?, rsa_priv = ?, ma_the = ?, must_change = ?
                 WHERE id = ?""")) {
             ps.setString(1, vc.label);
             ps.setString(2, vc.maHV);
             ps.setInt(3, vc.state);
             ps.setInt(4, vc.pinTries);
             ps.setInt(5, vc.adminTries);
-            ps.setString(6, vc.userPin);
-            ps.setString(7, vc.adminPin);
+            ps.setBytes(6, vc.userPinHash);
+            ps.setBytes(7, vc.adminPinHash);
             ps.setBytes(8, vc.infoBytes);
             ps.setBytes(9, vc.photoBytes);
             ps.setLong(10, vc.balance);
             ps.setLong(11, vc.txCount);
             ps.setBytes(12, vc.rsaPub);
             ps.setBytes(13, vc.rsaPriv);
-            ps.setString(14, vc.id);
+            ps.setString(14, vc.cardId);
+            ps.setInt(15, vc.mustChangePin ? 1 : 0);
+            ps.setString(16, vc.id);
             ps.executeUpdate();
         }
     }
@@ -969,8 +1033,10 @@ public class Database implements AutoCloseable {
         vc.state = rs.getInt("state");
         vc.pinTries = rs.getInt("pin_tries");
         vc.adminTries = rs.getInt("admin_tries");
-        vc.userPin = rs.getString("user_pin");
-        vc.adminPin = rs.getString("admin_pin");
+        vc.userPinHash = rs.getBytes("user_pin_hash");
+        vc.adminPinHash = rs.getBytes("admin_pin_hash");
+        vc.cardId = rs.getString("ma_the");
+        vc.mustChangePin = rs.getInt("must_change") == 1;
         vc.infoBytes = rs.getBytes("info_bytes");
         vc.photoBytes = rs.getBytes("photo_bytes");
         vc.balance = rs.getLong("balance");

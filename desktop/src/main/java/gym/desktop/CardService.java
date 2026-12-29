@@ -21,7 +21,7 @@ public class CardService {
     // ===== Lệnh APDU =====
     static final byte[] APPLET_AID = {0x47, 0x59, 0x4D, 0x43, 0x41, 0x52, 0x44, 0x01};
     static final int CLA = 0xB0;
-    static final int INS_GET_STATUS = 0x01, INS_INIT = 0x10,
+    static final int INS_GET_STATUS = 0x01, INS_GET_CARD_ID = 0x02, INS_INIT = 0x10,
             INS_VERIFY_PIN = 0x20, INS_CHANGE_PIN = 0x21, INS_UNBLOCK = 0x22, INS_RESET_PIN = 0x23, INS_CHANGE_ADMIN_PIN = 0x24,
             INS_GET_INFO = 0x30, INS_UPDATE_INFO = 0x31, INS_GET_PHOTO = 0x32, INS_SET_PHOTO = 0x33,
             INS_GET_BALANCE = 0x40, INS_TOPUP = 0x41, INS_PAY = 0x42,
@@ -136,6 +136,7 @@ public class CardService {
             case 0x6982: return "Chưa nhập mã PIN";
             case 0x6985: return "Thẻ chưa khởi tạo, hoặc đã khởi tạo rồi";
             case 0x6910: return "Số dư trên thẻ không đủ";
+            case 0x6911: return "Thẻ đang dùng PIN do quầy đặt, hội viên phải đổi PIN trước";
             case 0x6700: return "Dữ liệu gửi xuống thẻ sai độ dài";
             case 0x6A80: return "Dữ liệu không hợp lệ (PIN phải 4–8 chữ số, số tiền phải lớn hơn 0)";
             case 0x6A82: return "Không tìm thấy applet. JCIDE đã Run chưa, AID có đúng không?";
@@ -147,23 +148,29 @@ public class CardService {
 
     // ==================== Trạng thái, PIN ====================
 
-    public record Status(int state, int triesLeft) {
+    /** mustChangePin: thẻ đang dùng PIN do quầy đặt (phát hành, cấp lại, đặt lại PIN), hội viên chưa đổi. */
+    public record Status(int state, int triesLeft, boolean mustChangePin) {
         public boolean initialized() { return state != STATE_BLANK; }
         public boolean blocked() { return state == STATE_BLOCKED; }
     }
 
     public Status getStatus() throws CardException, CardError {
         byte[] d = send(INS_GET_STATUS, 0, 0, null, 256);
-        return new Status(d[0], d[1]);
+        return new Status(d[0], d[1], d[2] != 0);
     }
 
     public boolean isInitialized() throws CardException, CardError {
         return getStatus().initialized();
     }
 
-    /** INIT. Data: [độ dài PIN][PIN][độ dài PIN Admin][PIN Admin][thông tin]. */
-    public void init(String pin, String adminPin, MemberInfo info) throws CardException, CardError {
-        send(INS_INIT, 0, 0, concat(withLength(pin), withLength(adminPin), info.toBytes()), 0);
+    /** INIT. Data: [độ dài PIN][PIN][độ dài PIN Admin][PIN Admin][độ dài mã thẻ][mã thẻ][thông tin]. */
+    public void init(String pin, String adminPin, String cardId, MemberInfo info) throws CardException, CardError {
+        send(INS_INIT, 0, 0, concat(withLength(pin), withLength(adminPin), withLength(cardId), info.toBytes()), 0);
+    }
+
+    /** GET_CARD_ID: mã thẻ in trên thẻ, đọc được không cần PIN. */
+    public String getCardId() throws CardException, CardError {
+        return new String(send(INS_GET_CARD_ID, 0, 0, null, 256), StandardCharsets.US_ASCII);
     }
 
     public void verifyPin(String pin) throws CardException, CardError {
@@ -289,8 +296,8 @@ public class CardService {
         return s.getBytes(StandardCharsets.US_ASCII);
     }
 
-    private static byte[] withLength(String pin) {
-        byte[] p = ascii(pin);
+    private static byte[] withLength(String s) {
+        byte[] p = ascii(s);
         return concat(new byte[]{(byte) p.length}, p);
     }
 

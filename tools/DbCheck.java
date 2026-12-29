@@ -49,7 +49,12 @@ public class DbCheck {
             MemberInfo m = new MemberInfo();
             m.maHV = "HV900"; m.hoTen = "Nguyễn Thị Ánh Dương"; m.ngaySinh = "01/01/2000"; m.sdt = "0912345678";
             m.goiTap = "Gói 1 tháng"; m.hanGoi = LocalDate.now().plusDays(3).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            db.addMember(m, k1);
+            LocalDate d1 = LocalDate.of(2026, 12, 16), d2 = LocalDate.of(2027, 1, 2);
+            String id1 = db.nextCardId(d1);
+            db.addMember(m, k1, id1);
+            check("Mã thẻ đầu tiên GYM-20261216-000001, tìm hội viên theo mã thẻ được",
+                    id1.equals("GYM-20261216-000001") && db.members(id1).size() == 1 && id1.equals(db.members("HV900").get(0).cardId()));
+            check("Sang ngày khác số thứ tự cấp thẻ chạy tiếp: GYM-20270102-000002", db.nextCardId(d2).equals("GYM-20270102-000002"));
             check("Thêm hội viên, tên tiếng Việt có dấu đọc lại đúng",
                     db.findMembers("Ánh").size() == 1 && db.findMembers("HV900").get(0).hoTen.equals(m.hoTen));
             check("Khóa công khai đọc lại khớp", db.publicKey("HV900").equals(k1));
@@ -123,7 +128,10 @@ public class DbCheck {
                     "HV900".equals(db.disabledCardOwner(k1)) && db.disabledCardOwner(k2) == null);
             check("Báo mất: trạng thái Đã báo mất, thẻ cũ nằm trong danh sách mất",
                     Database.LOST.equals(db.memberStatus("HV900")) && db.isLostCard("HV900", k1));
-            db.reissue(m, k2);
+            String id2 = db.nextCardId(d2);
+            db.reissue(m, k2, id2);
+            check("Thẻ cấp lại có mã thẻ mới; mã của thẻ đã mất không bị dùng lại",
+                    id2.equals(db.members("HV900").get(0).cardId()) && db.nextCardId(d2).equals("GYM-20270102-000003"));
             check("Cấp lại: thẻ số 2, khóa mới, số dư thẻ mới bắt đầu từ 0, thẻ mới mang PIN Admin hiện tại",
                     db.members("HV900").get(0).cardNo() == 2 && db.publicKey("HV900").equals(k2)
                             && !db.isLostCard("HV900", k2) && db.expected("HV900").balance() == 0 && db.memberAdminPinVersion("HV900") == 2);
@@ -133,18 +141,18 @@ public class DbCheck {
 
             MemberInfo noPkg = new MemberInfo();
             noPkg.maHV = "HV901"; noPkg.hoTen = "Chưa Mua Gói"; noPkg.ngaySinh = "01/01/2000"; noPkg.sdt = "0912345679";
-            db.addMember(noPkg, g.generateKeyPair().getPublic());
+            db.addMember(noPkg, g.generateKeyPair().getPublic(), db.nextCardId(d2));
             MemberInfo old = new MemberInfo();
             old.maHV = "HV902"; old.hoTen = "Hết Hạn Gói"; old.ngaySinh = "01/01/2000"; old.sdt = "0912345670";
             old.goiTap = "Gói 1 tháng"; old.hanGoi = LocalDate.now().minusDays(1).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-            db.addMember(old, g.generateKeyPair().getPublic());
+            db.addMember(old, g.generateKeyPair().getPublic(), db.nextCardId(d2));
             db.reportLost("HV902");
             Database.Stats st = db.stats(LocalDate.now());
             check("Mã hội viên kế tiếp tự sinh: HV903 (sau HV900, HV901, HV902)", "HV903".equals(db.nextMemberId()));
             check("Thống kê gói: 3 hội viên = 1 còn hạn + 1 hết hạn + 1 chưa có gói (chưa có gói không bị tính là hết hạn)",
                     st.members() == 3 && st.active() == 1 && st.expired() == 1 && st.noPackage() == 1);
             check("Thẻ chờ cấp lại: 1 báo mất (HV902), 1 thẻ hỏng (HV900)", st.lostCards() == 1 && st.brokenCards() == 1);
-            db.reissue(old, g.generateKeyPair().getPublic());
+            db.reissue(old, g.generateKeyPair().getPublic(), db.nextCardId(d2));
             check("Cấp lại thẻ cho HV902 thì số thẻ chờ cấp lại tự giảm (còn 1 thẻ hỏng)",
                     db.stats(LocalDate.now()).lostCards() == 0 && db.stats(LocalDate.now()).brokenCards() == 1);
         }

@@ -21,6 +21,8 @@ import java.util.function.UnaryOperator;
 public class MemberService {
     /** Câu báo lỗi khi PIN Admin không khớp bản băm trong CSDL (chưa gửi xuống thẻ, thẻ không bị trừ lượt thử). */
     public static final String WRONG_ADMIN_PIN = "PIN Admin không đúng";
+    /** PIN của mọi thẻ mới phát hành / cấp lại. Thẻ tự đánh dấu PIN do quầy đặt và đòi đổi trước khi dùng (GET_STATUS, SW 6911). */
+    public static final String DEFAULT_PIN = "1111";
 
     private final CardService card;
     private final Database db;
@@ -32,23 +34,25 @@ public class MemberService {
     }
 
     /**
-     * Phát hành thẻ mới: khởi tạo thẻ, ghi ảnh, lưu hội viên và khóa công khai RSA của thẻ vào CSDL.
-     * Xong thì thẻ đang ở trạng thái đã nhập PIN.
+     * Phát hành thẻ mới: khởi tạo thẻ, ghi ảnh, lưu hội viên, mã thẻ và khóa công khai RSA của thẻ vào CSDL.
+     * Xong thì thẻ đang ở trạng thái đã nhập PIN nhưng còn phải đổi PIN. Trả về mã thẻ.
      */
-    public void issueCard(String pin, String adminPin, MemberInfo info, byte[] photo)
+    public String issueCard(String pin, String adminPin, MemberInfo info, byte[] photo)
             throws CardException, CardService.CardError, SQLException {
         if (db.memberExists(info.maHV)) {
             throw new CardService.CardError(0, "Mã hội viên " + info.maHV + " đã có trong CSDL");
         }
         prepareAdminPin(null, adminPin, null);
-        card.init(pin, adminPin, info);
+        String cardId = db.nextCardId(LocalDate.now());
+        card.init(pin, adminPin, cardId, info);
         card.verifyPin(pin);
         if (photo != null && photo.length > 0) card.setPhoto(photo);
-        db.addMember(info, card.getPublicKey());
-        db.log(info.maHV, "Phát hành thẻ", info.hoTen, false);
+        db.addMember(info, card.getPublicKey(), cardId);
+        db.log(info.maHV, "Phát hành thẻ", info.hoTen + ", mã thẻ " + cardId, false);
         if (!card.isVirtual()) {
-            saveVirtualBackup(pin, adminPin, info, photo, 0, 0);
+            saveVirtualBackup(pin, adminPin, cardId, info, photo);
         }
+        return cardId;
     }
 
     /**
@@ -119,11 +123,7 @@ public class MemberService {
         card.changePin(oldPin, newPin);
         db.log(maHV, "Đổi PIN", null, false);
         try {
-            updateVirtual(maHV, vc -> {
-                vc.userPin = newPin;
-                vc.pinTries = 3;
-                vc.state = CardService.STATE_READY;
-            });
+            updateVirtual(maHV, vc -> vc.setUserPin(newPin, false));
         } catch (SQLException ignored) {
         }
     }
@@ -159,10 +159,7 @@ public class MemberService {
         card.changeAdminPin(old, adminPin);
         db.setMemberAdminPinVersion(maHV, cur);
         db.log(maHV, "Cập nhật PIN Admin trên thẻ", "Phiên bản " + ver + " → " + cur, false);
-        updateVirtual(maHV, vc -> {
-            vc.adminPin = adminPin;
-            vc.adminTries = 3;
-        });
+        updateVirtual(maHV, vc -> vc.setAdminPin(adminPin));
     }
 
     /** Mã hội viên của thẻ đang cắm, tra theo khóa công khai (không cần PIN hội viên). */
@@ -190,7 +187,7 @@ public class MemberService {
         }
     }
 
-    /** Admin đặt lại PIN cho hội viên quên PIN. */
+    /** Admin đặt lại PIN cho hội viên quên PIN; hội viên phải đổi PIN này ở lần đăng nhập kế tiếp. */
     public void resetPin(String adminPin, String newPin, UnaryOperator<String> askOldPin)
             throws CardException, CardService.CardError, SQLException {
         String maHV = cardOwner();
@@ -198,11 +195,7 @@ public class MemberService {
         try {
             card.resetPin(adminPin, newPin);
             db.log(maHV, "Đặt lại PIN", null, false);
-            updateVirtual(maHV, vc -> {
-                vc.userPin = newPin;
-                vc.pinTries = 3;
-                vc.state = CardService.STATE_READY;
-            });
+            updateVirtual(maHV, vc -> vc.setUserPin(newPin, true));
         } catch (CardService.CardError e) {
             db.log(maHV, "Đặt lại PIN thất bại", e.getMessage(), true);
             throw e;
@@ -212,8 +205,9 @@ public class MemberService {
     /**
      * Cấp lại thẻ cho hội viên đã báo mất thẻ hoặc thẻ hỏng: khởi tạo thẻ trắng với thông tin cũ, thay khóa công khai trong CSDL,
      * rồi nạp vào thẻ mới đúng số dư CSDL ghi nhận cho thẻ cũ (giao dịch "Chuyển số dư", có chữ ký RSA).
+     * Trả về mã thẻ mới.
      */
-    public void reissueCard(String pin, String adminPin, MemberInfo info, byte[] photo)
+    public String reissueCard(String pin, String adminPin, MemberInfo info, byte[] photo)
             throws CardException, CardService.CardError, SQLException {
         String status = db.memberStatus(info.maHV);
         if (!Database.LOST.equals(status) && !Database.BROKEN.equals(status)) {
@@ -221,17 +215,19 @@ public class MemberService {
         }
         prepareAdminPin(null, adminPin, null);
         long oldBalance = db.expected(info.maHV).balance();
-        card.init(pin, adminPin, info);
+        String cardId = db.nextCardId(LocalDate.now());
+        card.init(pin, adminPin, cardId, info);
         card.verifyPin(pin);
         if (photo != null && photo.length > 0) card.setPhoto(photo);
-        db.reissue(info, card.getPublicKey());
+        db.reissue(info, card.getPublicKey(), cardId);
         if (!card.isVirtual()) {
-            saveVirtualBackup(pin, adminPin, info, photo, 0, 0);
+            saveVirtualBackup(pin, adminPin, cardId, info, photo);
         }
         if (oldBalance > 0) {
             new WalletService(card, db).deposit(info.maHV, oldBalance, adminPin, Database.TRANSFER, "Chuyển số dư từ thẻ đã báo mất");
         }
-        db.log(info.maHV, "Cấp lại thẻ", "Chuyển số dư " + Money.vnd(oldBalance) + " sang thẻ mới", false);
+        db.log(info.maHV, "Cấp lại thẻ", "Chuyển số dư " + Money.vnd(oldBalance) + " sang thẻ mới " + cardId, false);
+        return cardId;
     }
 
     /** Kết quả một lần quẹt thẻ ở quầy: vào (checkIn = true, kèm số ngày còn lại) hoặc ra (kèm thời gian tập). */
@@ -329,21 +325,20 @@ public class MemberService {
         }
     }
 
-    /** Lưu bản sao thẻ vừa khởi tạo trên JCIDE vào bảng virtual_cards để dùng lại ở Khay đa thẻ. */
-    private void saveVirtualBackup(String pin, String adminPin, MemberInfo info, byte[] photo, long balance, long txCount)
+    /**
+     * Lưu bản mô phỏng của thẻ vừa khởi tạo trên JCIDE vào bảng virtual_cards để dùng lại ở Khay đa thẻ.
+     * Bản này có cặp khóa RSA riêng (khóa riêng của thẻ thật không lấy ra được), PIN chỉ lưu dạng băm.
+     */
+    private void saveVirtualBackup(String pin, String adminPin, String cardId, MemberInfo info, byte[] photo)
             throws SQLException {
         db.deleteVirtualCardsByMember(info.maHV);
         VirtualCard vc = db.createVirtualCard(info.maHV + " – " + info.hoTen);
         vc.maHV = info.maHV;
-        vc.state = CardService.STATE_READY;
-        vc.pinTries = 3;
-        vc.adminTries = 3;
-        vc.userPin = pin;
-        vc.adminPin = adminPin;
+        vc.cardId = cardId;
+        vc.setUserPin(pin, true);
+        vc.setAdminPin(adminPin);
         vc.infoBytes = info.toBytes();
         vc.photoBytes = photo == null ? new byte[0] : photo.clone();
-        vc.balance = balance;
-        vc.txCount = txCount;
         try {
             var kpg = java.security.KeyPairGenerator.getInstance("RSA");
             kpg.initialize(1024);

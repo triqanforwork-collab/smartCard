@@ -12,6 +12,27 @@ public class ChangePinForm extends javax.swing.JPanel {
         initComponents();
         setName(MainFrame.CHANGE_PIN);
         gym.desktop.Ui.primary(btnChange);
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                reset();
+            }
+        });
+    }
+
+    /**
+     * Xóa trắng các ô. Thẻ đòi đổi PIN (PIN do quầy đặt): điền sẵn và khóa ô PIN hiện tại vì hội viên vừa nhập xong,
+     * nút Quay lại thành Đăng xuất để không vào được màn Thông tin khi chưa đổi PIN.
+     */
+    private void reset() {
+        boolean must = app.pinToChange != null;
+        lblTitle.setText(must ? "Đổi PIN lần đầu" : "Đổi mã PIN");
+        btnBack.setText(must ? "Đăng xuất" : "Quay lại");
+        txtOldPin.setText(must ? app.pinToChange : "");
+        txtOldPin.setEnabled(!must);
+        txtNewPin.setText("");
+        txtNewPin2.setText("");
+        (must ? txtNewPin : txtOldPin).requestFocusInWindow();
     }
 
     /** This method is called from within the constructor to
@@ -109,7 +130,8 @@ public class ChangePinForm extends javax.swing.JPanel {
     // </editor-fold>//GEN-END:initComponents
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
-        app.go(MainFrame.INFO);
+        if (app.pinToChange != null) app.logout();
+        else app.go(MainFrame.INFO);
     }//GEN-LAST:event_btnBackActionPerformed
 
     private void btnChangeActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnChangeActionPerformed
@@ -117,15 +139,17 @@ public class ChangePinForm extends javax.swing.JPanel {
             String oldPin = Input.pin(txtOldPin, null, "PIN hiện tại");
             String newPin = Input.pin(txtNewPin, txtNewPin2, "PIN mới");
             if (newPin.equals(oldPin)) throw new IllegalArgumentException("PIN mới phải khác PIN hiện tại");
+            if (newPin.equals(gym.desktop.MemberService.DEFAULT_PIN)) {
+                throw new IllegalArgumentException("PIN mới không được là PIN mặc định " + newPin);
+            }
             app.members.changePin(app.member == null ? null : app.member.maHV, oldPin, newPin);
+            app.pinToChange = null;
             JOptionPane.showMessageDialog(this, "Đã đổi mã PIN");
             app.go(MainFrame.INFO);
         } catch (Exception e) {
             app.error(e);
         } finally {
-            txtOldPin.setText("");
-            txtNewPin.setText("");
-            txtNewPin2.setText("");
+            reset();
         }
     }//GEN-LAST:event_btnChangeActionPerformed
 

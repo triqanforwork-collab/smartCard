@@ -11,15 +11,17 @@ import javacardx.crypto.Cipher;
  * Viet comment KHONG DAU: JCIDE bien dich bang encoding windows-1252.
  *
  * Ma hoa: luc INIT the sinh khoa chinh K (AES-128). Moi du lieu cua hoi vien ma hoa bang K.
- * K duoc boc (ma hoa) bang khoa sinh tu PIN: KEK = 16 byte dau SHA-256(salt || PIN).
+ * K duoc boc (ma hoa) bang khoa sinh tu PIN: KEK = PBKDF2-HMAC-SHA256(PIN, salt, KDF_ITER vong).
  * Luu 2 ban K da boc: theo PIN nguoi dung va theo PIN Admin.
  * Nhap dung PIN thi mo boc K vao RAM (tu xoa khi rut the).
+ * PIN do quay dat (INIT, RESET_PIN) phai doi truoc khi dung PAY, UPDATE_INFO (co mustChangePin).
  */
 public class GymApplet extends Applet {
 
     // ===== Lenh APDU =====
     static final byte CLA             = (byte) 0xB0;
     static final byte INS_GET_STATUS  = (byte) 0x01;
+    static final byte INS_GET_CARD_ID = (byte) 0x02;
     static final byte INS_INIT        = (byte) 0x10;
     static final byte INS_VERIFY_PIN  = (byte) 0x20;
     static final byte INS_CHANGE_PIN  = (byte) 0x21;
@@ -40,6 +42,7 @@ public class GymApplet extends Applet {
     static final short SW_PIN_BLOCKED = (short) 0x6983;
     static final short SW_TODO        = ISO7816.SW_FUNC_NOT_SUPPORTED; // 6A81 = lenh chua lam
     static final short SW_NOT_ENOUGH_MONEY = (short) 0x6910;
+    static final short SW_MUST_CHANGE_PIN  = (short) 0x6911; // dang dung PIN do quay dat
 
     // ===== Trang thai the (GET_STATUS) =====
     static final byte STATE_BLANK   = (byte) 0;
@@ -50,10 +53,13 @@ public class GymApplet extends Applet {
     static final byte  PIN_TRY_LIMIT = (byte) 3;
     static final byte  PIN_MIN_LEN   = (byte) 4;
     static final byte  PIN_MAX_LEN   = (byte) 8;
+    static final short MAX_CARD_ID   = (short) 20;    // GYM-20261216-000001 = 19 ky tu
     static final short MAX_INFO      = (short) 200;
     static final short MAX_INFO_ENC  = (short) 208;   // MAX_INFO lam tron len boi so 16
     static final short MAX_PHOTO     = (short) 10240;
     static final short PHOTO_CHUNK   = (short) 240;   // 15 khoi AES
+    /** So vong PBKDF2. Tang thi do PIN cham hon nhung VERIFY_PIN cung cham hon: do tren the roi chinh. */
+    static final short KDF_ITER      = (short) 100;
 
     // ===== Vung nho tam trong RAM (tmp) =====
     static final short T_HASH  = (short) 0;    // 32 byte: ket qua SHA-256
@@ -62,10 +68,18 @@ public class GymApplet extends Applet {
     static final short T_PLAIN = (short) 64;   // 240 byte: ban ro
     static final short T_ENC   = (short) 304;  // 240 byte: ban ma
     static final short TMP_SIZE = (short) 544;
+    // Rieng deriveKek muon tam vung T_PLAIN:
+    static final short T_PAD   = T_PLAIN;                 // 64 byte: PIN xor 36.. / 5C..
+    static final short T_MSG   = (short) (T_PLAIN + 64);  // 20 byte: salt || 00000001
+    static final short T_U     = (short) (T_PLAIN + 84);  // 32 byte: U_i
+    static final short KDF_TMP = (short) 116;             // tong so byte muon
 
     // ===== Du lieu luu tren the (EEPROM) =====
     private byte state;
+    private byte[] cardId;                    // ma the (khong bi mat), ghi 1 lan luc INIT
+    private byte cardIdLen;
     private OwnerPIN userPin, adminPin;
+    private boolean mustChangePin;            // PIN hien tai do quay dat, hoi vien chua doi
     private byte[] userSalt, adminSalt;       // 16 byte moi cai
     private byte[] userWrappedK, adminWrappedK; // K da boc, 16 byte moi cai
     private byte[] info, infoIv;               // thong tin da ma hoa va IV
@@ -87,6 +101,7 @@ public class GymApplet extends Applet {
     private GymApplet() {
         userPin = new OwnerPIN(PIN_TRY_LIMIT, PIN_MAX_LEN);
         adminPin = new OwnerPIN(PIN_TRY_LIMIT, PIN_MAX_LEN);
+        cardId = new byte[MAX_CARD_ID];
         userSalt = new byte[16];
         adminSalt = new byte[16];
         userWrappedK = new byte[16];
@@ -129,6 +144,7 @@ public class GymApplet extends Applet {
 
         switch (buf[ISO7816.OFFSET_INS]) {
         case INS_GET_STATUS:  getStatus(apdu);  break;
+        case INS_GET_CARD_ID: getCardId(apdu);  break;
         case INS_INIT:        init(apdu);       break;
         case INS_VERIFY_PIN:  verifyPin(apdu);  break;
         case INS_GET_INFO:    getInfo(apdu);    break;
@@ -151,13 +167,21 @@ public class GymApplet extends Applet {
 
     // ==================== Trang thai, kiem tra quyen ====================
 
-    /** GET_STATUS: [trang thai][so lan thu PIN con lai]. */
+    /** GET_STATUS: [trang thai][so lan thu PIN con lai][1 = phai doi PIN]. */
     private void getStatus(APDU apdu) {
         byte[] buf = apdu.getBuffer();
         byte tries = userPin.getTriesRemaining();
         buf[0] = state == STATE_BLANK ? STATE_BLANK : (tries == 0 ? STATE_BLOCKED : STATE_READY);
         buf[1] = tries;
-        apdu.setOutgoingAndSend((short) 0, (short) 2);
+        buf[2] = mustChangePin ? (byte) 1 : (byte) 0;
+        apdu.setOutgoingAndSend((short) 0, (short) 3);
+    }
+
+    /** GET_CARD_ID (khong can PIN). Tra ve ma the, vi du GYM-20261216-000001. */
+    private void getCardId(APDU apdu) {
+        requireInitialized();
+        Util.arrayCopyNonAtomic(cardId, (short) 0, apdu.getBuffer(), (short) 0, cardIdLen);
+        apdu.setOutgoingAndSend((short) 0, cardIdLen);
     }
 
     private void requireInitialized() {
@@ -171,6 +195,14 @@ public class GymApplet extends Applet {
         requireInitialized();
         if (!userPin.isValidated() || !masterKey.isInitialized()) {
             ISOException.throwIt(ISO7816.SW_SECURITY_STATUS_NOT_SATISFIED);
+        }
+    }
+
+    /** Nhu requirePin, them dieu kien hoi vien da tu doi PIN (khong con dung PIN do quay dat). */
+    private void requireOwnPin() {
+        requirePin();
+        if (mustChangePin) {
+            ISOException.throwIt(SW_MUST_CHANGE_PIN);
         }
     }
 
@@ -200,13 +232,42 @@ public class GymApplet extends Applet {
 
     // ==================== Khoa sinh tu PIN, boc / mo boc K ====================
 
-    /** kek = 16 byte dau cua SHA-256(salt || PIN). */
-    private void deriveKek(byte[] salt, short saltOff, byte[] pin, short off, short len) {
+    /** tmp[outOff] = SHA-256((pin xor pad) || msg), msg nam o tmp[msgOff]. Mot nua cua HMAC. */
+    private void hashPad(byte pad, byte[] pin, short off, short len, short msgOff, short msgLen, short outOff) {
+        Util.arrayFillNonAtomic(tmp, T_PAD, (short) 64, pad);
+        for (short i = 0; i < len; i++) {
+            tmp[(short) (T_PAD + i)] ^= pin[(short) (off + i)];
+        }
         sha256.reset();
-        sha256.update(salt, saltOff, (short) 16);
-        sha256.doFinal(pin, off, len, tmp, T_HASH);
+        sha256.update(tmp, T_PAD, (short) 64);
+        sha256.doFinal(tmp, msgOff, msgLen, tmp, outOff);
+    }
+
+    /** tmp[T_U] = HMAC-SHA256(khoa = pin, tmp[msgOff..]) = H(pin xor 5C.. || H(pin xor 36.. || msg)). */
+    private void hmac(byte[] pin, short off, short len, short msgOff, short msgLen) {
+        hashPad((byte) 0x36, pin, off, len, msgOff, msgLen, T_U);
+        hashPad((byte) 0x5C, pin, off, len, T_U, (short) 32, T_U);
+    }
+
+    /**
+     * kek = 16 byte dau cua PBKDF2-HMAC-SHA256(PIN, salt, KDF_ITER):
+     * U1 = HMAC(PIN, salt || 00000001), Ui = HMAC(PIN, Ui-1), ket qua = U1 xor U2 xor ... (RFC 8018).
+     */
+    private void deriveKek(byte[] salt, short saltOff, byte[] pin, short off, short len) {
+        Util.arrayCopyNonAtomic(salt, saltOff, tmp, T_MSG, (short) 16);
+        Util.setShort(tmp, (short) (T_MSG + 16), (short) 0);
+        Util.setShort(tmp, (short) (T_MSG + 18), (short) 1);
+        hmac(pin, off, len, T_MSG, (short) 20);
+        Util.arrayCopyNonAtomic(tmp, T_U, tmp, T_HASH, (short) 32);
+        for (short n = 1; n < KDF_ITER; n++) {
+            hmac(pin, off, len, T_U, (short) 32);
+            for (short i = 0; i < 32; i++) {
+                tmp[(short) (T_HASH + i)] ^= tmp[(short) (T_U + i)];
+            }
+        }
         kek.setKey(tmp, T_HASH);
         Util.arrayFillNonAtomic(tmp, T_HASH, (short) 32, (byte) 0);
+        Util.arrayFillNonAtomic(tmp, T_PAD, KDF_TMP, (byte) 0);
     }
 
     /** Boc K (dang o tmp[T_KEY]) bang kek, ghi vao dest[destOff]. */
@@ -218,8 +279,9 @@ public class GymApplet extends Applet {
     /**
      * Dat PIN nguoi dung moi va boc lai K (dang nam trong masterKey) theo PIN moi voi salt moi.
      * Du lieu da ma hoa bang K giu nguyen, khong phai ma hoa lai.
+     * byDesk = true: PIN do quay dat, hoi vien phai doi truoc khi dung the.
      */
-    private void setUserPin(byte[] pin, short off, short len) {
+    private void setUserPin(byte[] pin, short off, short len, boolean byDesk) {
         masterKey.getKey(tmp, T_KEY);
         random.generateData(tmp, T_IV, (short) 16);       // salt moi
         deriveKek(tmp, T_IV, pin, off, len);
@@ -231,6 +293,7 @@ public class GymApplet extends Applet {
         userPin.update(pin, off, (byte) len);
         Util.arrayCopy(tmp, T_IV, userSalt, (short) 0, (short) 16);
         Util.arrayCopy(tmp, T_ENC, userWrappedK, (short) 0, (short) 16);
+        mustChangePin = byDesk;
         JCSystem.commitTransaction();
     }
 
@@ -252,9 +315,10 @@ public class GymApplet extends Applet {
         checkPin(userPin, buf, ISO7816.OFFSET_CDATA, len);
         deriveKek(userSalt, (short) 0, buf, ISO7816.OFFSET_CDATA, len);
         unwrapKey(userWrappedK);
+        kek.clearKey();
     }
 
-    /** CHANGE_PIN. Data: [do dai PIN cu][PIN cu][PIN moi]. Xong van dang dang nhap bang PIN moi. */
+    /** CHANGE_PIN. Data: [do dai PIN cu][PIN cu][PIN moi], PIN moi phai khac. Xong van dang dang nhap bang PIN moi. */
     private void changePin(APDU apdu) {
         requireInitialized();
         short len = apdu.setIncomingAndReceive();
@@ -267,10 +331,13 @@ public class GymApplet extends Applet {
             ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
         }
         checkPinFormat(buf, newOff, newLen);
+        if (newLen == oldLen && Util.arrayCompare(buf, oldOff, buf, newOff, newLen) == 0) {
+            ISOException.throwIt(ISO7816.SW_WRONG_DATA);
+        }
         checkPin(userPin, buf, oldOff, oldLen);
         deriveKek(userSalt, (short) 0, buf, oldOff, oldLen);
         unwrapKey(userWrappedK);
-        setUserPin(buf, newOff, newLen);
+        setUserPin(buf, newOff, newLen, false);
         userPin.check(buf, newOff, (byte) newLen); // giu trang thai da nhap PIN
     }
 
@@ -299,7 +366,7 @@ public class GymApplet extends Applet {
         checkPin(adminPin, buf, admOff, admLen);
         deriveKek(adminSalt, (short) 0, buf, admOff, admLen);
         unwrapKey(adminWrappedK);
-        setUserPin(buf, newOff, newLen);
+        setUserPin(buf, newOff, newLen, true);
         masterKey.clearKey(); // hoi vien phai nhap PIN moi moi xem duoc du lieu
         adminPin.reset();
     }
@@ -347,7 +414,7 @@ public class GymApplet extends Applet {
 
     /**
      * INIT (chi chay duoc 1 lan).
-     * Data: [do dai PIN][PIN][do dai PIN Admin][PIN Admin][thong tin].
+     * Data: [do dai PIN][PIN][do dai PIN Admin][PIN Admin][do dai ma the][ma the][thong tin].
      */
     private void init(APDU apdu) {
         if (state != STATE_BLANK) {
@@ -365,8 +432,14 @@ public class GymApplet extends Applet {
         }
         short admOff = (short) (admLenOff + 1);
         short admLen = buf[admLenOff];
-        short infoOff = (short) (admOff + admLen);
-        if (admLen < 0 || infoOff > end) {
+        short idLenOff = (short) (admOff + admLen);
+        if (admLen < 0 || idLenOff >= end) {
+            ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+        }
+        short idOff = (short) (idLenOff + 1);
+        short idLen = buf[idLenOff];
+        short infoOff = (short) (idOff + idLen);
+        if (idLen < 1 || idLen > MAX_CARD_ID || infoOff > end) {
             ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
         }
         short infoLength = (short) (end - infoOff);
@@ -376,8 +449,11 @@ public class GymApplet extends Applet {
             ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
         }
 
+        Util.arrayCopy(buf, idOff, cardId, (short) 0, idLen);
+        cardIdLen = (byte) idLen;
         userPin.update(buf, pinOff, (byte) pinLen);
         adminPin.update(buf, admOff, (byte) admLen);
+        mustChangePin = true; // PIN ban dau do quay dat
         random.generateData(userSalt, (short) 0, (short) 16);
         random.generateData(adminSalt, (short) 0, (short) 16);
 
@@ -436,9 +512,9 @@ public class GymApplet extends Applet {
         apdu.setOutgoingAndSend((short) 0, infoLen);
     }
 
-    /** UPDATE_INFO (can PIN). Data: khoi thong tin moi (thay toan bo khoi cu). */
+    /** UPDATE_INFO (can PIN da doi). Data: khoi thong tin moi (thay toan bo khoi cu). */
     private void updateInfo(APDU apdu) {
-        requirePin();
+        requireOwnPin();
         short len = apdu.setIncomingAndReceive();
         if (len > MAX_INFO) {
             ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
@@ -608,7 +684,8 @@ public class GymApplet extends Applet {
 
     /**
      * TOPUP / PAY (can PIN hoi vien).
-     * PAY:   Data = [so tien 4][nonce 16].
+     * PAY:   Data = [so tien 4][nonce 16]. Bi chan khi con dung PIN do quay dat; TOPUP thi khong,
+     *        vi co PIN Admin va quay phai chuyen so du cu sang the vua cap lai.
      * TOPUP: Data = [do dai PIN Admin][PIN Admin][so tien 4][nonce 16]
      *        (nap tien la viec cua nhan vien thu tien, nen the doi them PIN Admin;
      *         chuong trinh tu gui lenh nap tien ma khong co PIN Admin se bi tu choi).
@@ -629,8 +706,11 @@ public class GymApplet extends Applet {
             checkPin(adminPin, buf, (short) (ISO7816.OFFSET_CDATA + 1), admLen);
             adminPin.reset();
             amt = (short) (ISO7816.OFFSET_CDATA + 1 + admLen);
-        } else if (len != 20) {
-            ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+        } else {
+            requireOwnPin();
+            if (len != 20) {
+                ISOException.throwIt(ISO7816.SW_WRONG_LENGTH);
+            }
         }
         if (Util.getShort(buf, amt) == 0 && Util.getShort(buf, (short) (amt + 2)) == 0) {
             ISOException.throwIt(ISO7816.SW_WRONG_DATA);
