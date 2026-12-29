@@ -6,7 +6,7 @@ import javax.swing.JOptionPane;
 
 /**
  * Đổi thông tin hội viên: họ tên, ngày sinh, SĐT, ảnh (vào từ nút Đổi thông tin ở màn Thông tin hội viên).
- * Gói tập và hạn gói giữ nguyên như trên thẻ, chỉ đổi khi thanh toán gia hạn.
+ * Gói tập và hạn gói giữ nguyên như trên thẻ, chỉ đổi khi đăng ký gói.
  */
 public class EditInfoForm extends javax.swing.JPanel {
     private final MainFrame app;

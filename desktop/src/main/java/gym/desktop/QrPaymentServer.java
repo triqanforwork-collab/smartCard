@@ -166,7 +166,7 @@ public final class QrPaymentServer {
                     + "<div class='amt'>" + vnd + "</div>"
                     + "<p>Hội viên: <b>" + esc(o.member) + "</b><br>"
                     + "Mã GD VNPay: <b>" + esc(params.getOrDefault("vnp_TransactionNo", txnRef)) + "</b></p>"
-                    + "<p class='hint'>Phần mềm phòng gym đã nhận xác nhận từ VNPay và đang tự động nạp thẻ + gia hạn gói. Bạn có thể đóng tab này.</p>"));
+                    + "<p class='hint'>Phần mềm phòng gym đã nhận xác nhận từ VNPay và đang tự động nạp thẻ + đăng ký gói. Bạn có thể đóng tab này.</p>"));
             return;
         }
         o.status = Status.CANCELLED;

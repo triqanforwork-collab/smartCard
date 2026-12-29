@@ -237,7 +237,7 @@ public class CheckInForm extends javax.swing.JPanel {
                 color = new Color(0, 90, 180);
             } else {
                 boolean soon = r.daysLeft() <= MemberService.REMIND_DAYS;
-                msg = "MỜI VÀO – " + r.member().hoTen + ", gói còn " + r.daysLeft() + " ngày" + (soon ? ", nhớ gia hạn" : "");
+                msg = "MỜI VÀO – " + r.member().hoTen + (r.daysLeft() == 0 ? ", hôm nay là ngày cuối của gói" : ", gói còn " + r.daysLeft() + " ngày" + (soon ? ", sắp hết gói" : ""));
                 color = soon ? new Color(200, 120, 0) : new Color(0, 128, 0);
             }
         } catch (Exception e) {

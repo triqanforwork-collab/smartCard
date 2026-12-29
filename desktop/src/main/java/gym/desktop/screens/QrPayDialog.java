@@ -11,7 +11,7 @@ import java.net.URI;
 import java.util.List;
 
 /**
- * Hộp thoại thanh toán QR Sandbox: hội viên nhập số tiền (và chọn gói tự động gia hạn nếu muốn),
+ * Hộp thoại thanh toán QR Sandbox: hội viên nhập số tiền (và chọn gói tự động đăng ký nếu muốn),
  * quét mã QR bằng điện thoại cùng Wi-Fi, hệ thống tự động nạp tiền vào thẻ và cập nhật gói tập.
  */
 public class QrPayDialog extends JDialog {
@@ -60,7 +60,9 @@ public class QrPayDialog extends JDialog {
         super(owner, "Thanh toán QR Sandbox (Tự động)", ModalityType.APPLICATION_MODAL);
         this.app = app;
         this.adminPin = adminPin;
-        this.packages = app.db.packages();
+        // Đang có gói còn hạn thì chỉ nạp tiền: không thu tiền gói rồi mới báo không đăng ký được
+        this.packages = gym.desktop.WalletService.canBuyPackage(app.member, java.time.LocalDate.now())
+                ? app.db.packages() : java.util.List.of();
 
         JPanel root = new JPanel(new BorderLayout(12, 12));
         root.setBorder(new EmptyBorder(16, 18, 16, 18));
@@ -92,7 +94,7 @@ public class QrPayDialog extends JDialog {
                 txtAmount.setText(gym.desktop.Money.group(need));
             }
         });
-        g.gridx = 0; g.gridy = 2; form.add(new JLabel("Tự cập nhật gói:"), g);
+        g.gridx = 0; g.gridy = 2; form.add(new JLabel("Đăng ký gói:"), g);
         g.gridx = 1; g.gridwidth = 2; g.fill = GridBagConstraints.HORIZONTAL;
         form.add(cboPkg, g);
 
@@ -155,7 +157,7 @@ public class QrPayDialog extends JDialog {
             server = QrPaymentServer.get();
             String desc = targetPkg == null
                     ? "Nạp tiền vào ví thẻ"
-                    : "Nạp tiền & Gia hạn " + targetPkg.name();
+                    : "Nạp tiền & Đăng ký " + targetPkg.name();
             currentOrder = server.createOrder(app.member.maHV + " – " + app.member.hoTen, amount, desc);
 
             String qrUrl = server.qrUrl(currentOrder.id);
@@ -214,7 +216,7 @@ public class QrPayDialog extends JDialog {
             if (targetPkg != null) {
                 if (r.balance() >= targetPkg.price()) {
                     app.member = app.wallet.payPackage(app.member, targetPkg);
-                    msg.append("\n• Đã tự động gia hạn: ").append(targetPkg.name())
+                    msg.append("\n• Đã đăng ký: ").append(targetPkg.name())
                             .append("\n• Hạn gói mới: ").append(app.member.hanGoi)
                             .append("\n• Số dư còn lại: ").append(gym.desktop.Money.vnd(app.wallet.balance().balance()));
                 } else {

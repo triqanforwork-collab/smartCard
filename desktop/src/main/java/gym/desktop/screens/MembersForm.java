@@ -8,18 +8,25 @@ import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 /**
- * Admin tra cứu hội viên trong CSDL (không cần thẻ), báo mất thẻ, đổi thẻ hỏng / bị khóa PIN Admin,
- * và cấp thẻ mới. Thẻ cũ bị phần mềm từ chối kể cả khi nhập đúng PIN (nhận ra qua khóa công khai).
+ * Khung danh sách hội viên nằm trong màn Quản trị: tìm, lọc hội viên trong CSDL (không cần thẻ), báo mất thẻ,
+ * đổi thẻ hỏng / bị khóa PIN Admin, hủy thẻ khi ngừng tập, và cấp thẻ mới. Thẻ cũ bị phần mềm từ chối kể cả khi nhập đúng PIN (nhận ra qua khóa công khai).
  */
 public class MembersForm extends javax.swing.JPanel {
     private final MainFrame app;
     private List<Database.Member> rows = List.of();
 
+    /** Bộ lọc theo thứ tự trong ô chọn. */
+    static final int ALL = 0, EXPIRING = 1, EXPIRED = 2, NO_PACKAGE = 3, WAITING = 4, CANCELLED = 5;
+    private static final String[] FILTERS = {"Tất cả", "Sắp hết hạn (7 ngày)", "Đã hết hạn", "Chưa có gói", "Chờ cấp lại thẻ", "Đã hủy thẻ"};
+
     public MembersForm(MainFrame app) {
         this.app = app;
         initComponents();
-        setName(MainFrame.MEMBERS);
         gym.desktop.Ui.primary(btnSearch); gym.desktop.Ui.styleTable(tblMembers);
+        setOpaque(false);
+        for (String f : FILTERS) cboFilter.addItem(f);
+        cboFilter.addActionListener(e -> search());
+        txtSearch.addActionListener(e -> search());
     }
 
     /** This method is called from within the constructor to
@@ -31,39 +38,23 @@ public class MembersForm extends javax.swing.JPanel {
     // <editor-fold defaultstate="collapsed" desc=" Generated Code ">//GEN-BEGIN:initComponents
     private void initComponents() {
 
-        lblTitle = new javax.swing.JLabel();
         lblSearch = new javax.swing.JLabel();
         txtSearch = new javax.swing.JTextField();
         scrTable = new javax.swing.JScrollPane();
         tblMembers = new javax.swing.JTable();
-        btnBack = new javax.swing.JButton();
+        cboFilter = new javax.swing.JComboBox<>();
         btnHistory = new javax.swing.JButton();
         btnLost = new javax.swing.JButton();
         btnBroken = new javax.swing.JButton();
+        btnCancel = new javax.swing.JButton();
         btnReissue = new javax.swing.JButton();
         btnUnblock = new javax.swing.JButton();
         btnResetPin = new javax.swing.JButton();
         btnSearch = new javax.swing.JButton();
 
-        addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentShown(java.awt.event.ComponentEvent evt) {
-                formComponentShown(evt);
-            }
-        });
-
-        lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
-        lblTitle.setText("Danh sách hội viên");
-
         lblSearch.setText("Tìm theo mã, tên, SĐT");
 
         scrTable.setViewportView(tblMembers);
-
-        btnBack.setText("Quay lại");
-        btnBack.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnBackActionPerformed(evt);
-            }
-        });
 
         btnHistory.setText("Lịch sử giao dịch");
         btnHistory.addActionListener(new java.awt.event.ActionListener() {
@@ -83,6 +74,13 @@ public class MembersForm extends javax.swing.JPanel {
         btnBroken.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnBrokenActionPerformed(evt);
+            }
+        });
+
+        btnCancel.setText("Hủy thẻ");
+        btnCancel.addActionListener(new java.awt.event.ActionListener() {
+            public void actionPerformed(java.awt.event.ActionEvent evt) {
+                btnCancelActionPerformed(evt);
             }
         });
 
@@ -119,9 +117,7 @@ public class MembersForm extends javax.swing.JPanel {
         layout.setHorizontalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(24, 24, 24)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
-                    .addComponent(lblTitle)
                     .addGroup(layout.createSequentialGroup()
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(lblSearch))
@@ -129,63 +125,54 @@ public class MembersForm extends javax.swing.JPanel {
                         .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                             .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, 280, javax.swing.GroupLayout.PREFERRED_SIZE))
                         .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                        .addComponent(btnSearch))
-                    .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE))
-                .addGap(24, 24, 24))
+                        .addComponent(btnSearch)
+                        .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                        .addComponent(cboFilter, javax.swing.GroupLayout.PREFERRED_SIZE, 200, javax.swing.GroupLayout.PREFERRED_SIZE))
+                    .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE)))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addGap(0, 0, Short.MAX_VALUE)
-                .addComponent(btnBack)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnHistory)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnLost)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnBroken)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
+                .addComponent(btnCancel)
+                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnReissue)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnUnblock)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnResetPin)
-                .addGap(24, 24, 24))
+                .addComponent(btnResetPin))
         );
         layout.setVerticalGroup(
             layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
             .addGroup(layout.createSequentialGroup()
-                .addGap(20, 20, 20)
-                .addComponent(lblTitle)
-                .addGap(24, 24, 24)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(lblSearch)
                     .addComponent(txtSearch, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
-                    .addComponent(btnSearch))
-                .addGap(12, 12, 12)
-                .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 300, Short.MAX_VALUE)
-                .addGap(16, 16, 16)
+                    .addComponent(btnSearch)
+                    .addComponent(cboFilter, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE))
+                .addGap(8, 8, 8)
+                .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 200, Short.MAX_VALUE)
+                .addGap(8, 8, 8)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
-                    .addComponent(btnBack)
                     .addComponent(btnHistory)
                     .addComponent(btnLost)
                     .addComponent(btnBroken)
+                    .addComponent(btnCancel)
                     .addComponent(btnReissue)
                     .addComponent(btnUnblock)
-                    .addComponent(btnResetPin))
-                .addGap(20, 20, 20))
+                    .addComponent(btnResetPin)))
         );
     }
     // </editor-fold>//GEN-END:initComponents
 
-    private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
-                    if (app.admin == null) {
-                        app.go(MainFrame.CONNECT);
-                        return;
-                    }
-        search();
-    }//GEN-LAST:event_formComponentShown
-
-    private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
-        app.go(MainFrame.ADMIN_HOME);
-    }//GEN-LAST:event_btnBackActionPerformed
+    /** Hiện lại danh sách theo bộ lọc filter (màn Quản trị gọi khi mở màn hoặc khi bấm một ô số liệu). */
+    void showFilter(int filter) {
+        txtSearch.setText("");
+        cboFilter.setSelectedIndex(filter);   // chạy search() qua sự kiện của ô chọn
+    }
 
     private void btnHistoryActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnHistoryActionPerformed
         app.member = null;   // xem giao dịch của mọi hội viên
@@ -196,13 +183,13 @@ public class MembersForm extends javax.swing.JPanel {
         try {
             app.requireAdmin();
             Database.Member r = selected();
-            if (!Database.ACTIVE.equals(r.status())) throw new IllegalStateException("Thẻ của " + r.info().maHV + " đã được báo mất trước đó");
+            if (!Database.ACTIVE.equals(r.status())) throw new IllegalStateException("Thẻ của " + r.info().maHV + " đang ở trạng thái " + r.status());
             if (JOptionPane.showConfirmDialog(this, "Báo mất thẻ của " + r.info().maHV + " – " + r.info().hoTen
                     + "?\nThẻ này sẽ không dùng được nữa.", "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.db.reportLost(r.info().maHV);
             app.db.log(r.info().maHV, "Báo mất thẻ", card(r), true);
             app.card.notifyVirtualChanged();
-            search();
+            app.dataChanged();
         } catch (Exception e) {
             app.error(e);
         }
@@ -226,6 +213,30 @@ public class MembersForm extends javax.swing.JPanel {
             app.error(e);
         }
     }//GEN-LAST:event_btnBrokenActionPerformed
+
+    private void btnCancelActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnCancelActionPerformed
+        try {
+            app.requireAdmin();
+            Database.Member r = selected();
+            String who = r.info().maHV + " – " + r.info().hoTen;
+            if (Database.CANCELLED.equals(r.status())) throw new IllegalStateException(who + " đã hủy thẻ trước đó");
+            LocalDate e = Database.expiry(r.info().hanGoi);
+            boolean active = e != null && !e.isBefore(LocalDate.now());
+            if (JOptionPane.showConfirmDialog(this, "Hủy thẻ của " + who + " (hội viên không tập nữa)?"
+                    + "\n• Hoàn tiền mặt số dư: " + gym.desktop.Money.vnd(app.db.expected(r.info().maHV).balance())
+                    + (active ? "\n• " + r.info().goiTap + " còn hạn đến " + r.info().hanGoi + " sẽ dừng, không hoàn tiền gói" : "")
+                    + "\n• Thẻ không dùng được nữa; hồ sơ và lịch sử giao dịch vẫn giữ"
+                    + "\nMuốn tập lại: chọn hội viên này rồi bấm Cấp lại thẻ.",
+                    "Hủy thẻ", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE) != JOptionPane.YES_OPTION) return;
+            String pin = app.askSecret("Nhập PIN Admin để xác nhận hủy thẻ:");
+            if (pin == null) return;
+            long refund = app.members.cancel(r.info().maHV, pin);
+            app.dataChanged();
+            JOptionPane.showMessageDialog(this, "Đã hủy thẻ của " + who + ".\nHoàn cho hội viên: " + gym.desktop.Money.vnd(refund) + " tiền mặt.");
+        } catch (Exception e) {
+            app.error(e);
+        }
+    }//GEN-LAST:event_btnCancelActionPerformed
 
     private void btnReissueActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnReissueActionPerformed
         try {
@@ -262,20 +273,35 @@ public class MembersForm extends javax.swing.JPanel {
         };
     }
 
-    private void search() {
+    void search() {
         javax.swing.table.DefaultTableModel m = model("Mã HV", "Họ tên", "SĐT", "Gói tập", "Hạn gói", "Hạn", "Thẻ", "Mã thẻ", "Thẻ số", "Lượt tập");
         try {
-            rows = app.db.members(txtSearch.getText());
+            LocalDate today = LocalDate.now();
+            int filter = cboFilter.getSelectedIndex();
+            rows = app.db.members(txtSearch.getText()).stream().filter(r -> matches(r, filter, today)).toList();
             for (Database.Member r : rows) {
                 m.addRow(new Object[]{r.info().maHV, r.info().hoTen, r.info().sdt, r.info().goiTap, r.info().hanGoi,
-                        status(r.info().hanGoi), r.status(), r.cardId(), r.cardNo(), r.checkins()});
+                        status(r.info().hanGoi, today), r.status(), r.cardId(), r.cardNo(), r.checkins()});
             }
         } catch (Exception e) {
             app.error(e);
         }
         tblMembers.setModel(m);
-        int[] widths = {50, 140, 75, 85, 75, 80, 80, 135, 45, 65};   // theo thứ tự cột: chừa chỗ cho họ tên và mã thẻ
+        int[] widths = {50, 125, 80, 80, 75, 115, 80, 140, 45, 60};   // theo thứ tự cột: chừa chỗ cho họ tên và mã thẻ
         for (int i = 0; i < widths.length; i++) tblMembers.getColumnModel().getColumn(i).setPreferredWidth(widths[i]);
+    }
+
+    private static boolean matches(Database.Member r, int filter, LocalDate today) {
+        LocalDate e = Database.expiry(r.info().hanGoi);
+        boolean cancelled = Database.CANCELLED.equals(r.status());
+        return switch (filter) {
+            case EXPIRING -> e != null && !e.isBefore(today) && !e.isAfter(today.plusDays(7));
+            case EXPIRED -> e != null && e.isBefore(today);
+            case NO_PACKAGE -> e == null && !cancelled;
+            case WAITING -> Database.LOST.equals(r.status()) || Database.BROKEN.equals(r.status());
+            case CANCELLED -> cancelled;
+            default -> true;
+        };
     }
 
     private static String card(Database.Member r) {
@@ -328,7 +354,7 @@ public class MembersForm extends javax.swing.JPanel {
             app.error(e);
         } finally {
             app.card.disconnect();
-            search();
+            app.dataChanged();
         }
     }
 
@@ -353,23 +379,25 @@ public class MembersForm extends javax.swing.JPanel {
         return rows.get(tblMembers.convertRowIndexToModel(i));
     }
 
-    private static String status(String expiry) {
+    private static String status(String expiry, LocalDate today) {
         LocalDate e = Database.expiry(expiry);
-        return e == null ? "Chưa có gói" : e.isBefore(LocalDate.now()) ? "Hết hạn" : "Còn hạn";
+        if (e == null) return "Chưa có gói";
+        long left = java.time.temporal.ChronoUnit.DAYS.between(today, e);
+        return left < 0 ? "Hết hạn" : left == 0 ? "Sắp hết: hôm nay" : left <= 7 ? "Sắp hết: " + left + " ngày" : "Còn hạn";
     }
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
-    private javax.swing.JButton btnBack;
     private javax.swing.JButton btnBroken;
+    private javax.swing.JButton btnCancel;
     private javax.swing.JButton btnHistory;
     private javax.swing.JButton btnLost;
     private javax.swing.JButton btnReissue;
     private javax.swing.JButton btnResetPin;
     private javax.swing.JButton btnSearch;
     private javax.swing.JButton btnUnblock;
+    private javax.swing.JComboBox<String> cboFilter;
     private javax.swing.JLabel lblSearch;
-    private javax.swing.JLabel lblTitle;
     private javax.swing.JScrollPane scrTable;
     private javax.swing.JTable tblMembers;
     private javax.swing.JTextField txtSearch;

@@ -7,7 +7,7 @@ import javax.swing.JOptionPane;
 /**
  * Admin phát hành thẻ mới: nhập thông tin, ảnh, PIN ban đầu và PIN Admin chung của phòng gym
  * (phần mềm kiểm tra với bản băm trong CSDL trước khi ghi lên thẻ).
- * Gói tập và hạn gói không nhập ở đây: được ghi khi hội viên thanh toán gia hạn lần đầu.
+ * Gói tập và hạn gói không nhập ở đây: được ghi khi hội viên đăng ký gói.
  * Mã hội viên không nhập tay: phần mềm tự sinh HV + số thứ tự 3 chữ số (HV001, HV002...), xem Database.nextMemberId.
  * Nếu đang cấp lại thẻ (app.reissue khác null) thì điền sẵn thông tin và giữ nguyên gói, hạn gói của hội viên.
  */
@@ -199,12 +199,13 @@ public class InitCardForm extends javax.swing.JPanel {
             String pinNote = "\nPIN mặc định: " + pin + ". Hội viên phải đổi PIN trước khi dùng thẻ.";
             if (app.reissue != null) {
                 // Cấp lại thẻ: thay khóa công khai, chuyển số dư theo CSDL sang thẻ mới (xem MemberService.reissueCard)
+                boolean rejoin = gym.desktop.Database.CANCELLED.equals(app.db.memberStatus(m.maHV));
                 String cardId = app.members.reissueCard(pin, admin, m, photoBytes);
                 app.kioskAdminPin = admin;
                 app.reissue = null;
                 app.member = m;
                 JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ". Mã thẻ mới: " + cardId
-                        + ".\nSố dư của thẻ cũ đã được chuyển sang thẻ mới." + pinNote);
+                        + (rejoin ? ".\nHội viên đăng ký lại: số dư bắt đầu từ 0, chưa có gói tập." : ".\nSố dư của thẻ cũ đã được chuyển sang thẻ mới.") + pinNote);
             } else {
                 // Khởi tạo thẻ, ghi ảnh, lưu hội viên + khóa công khai RSA vào CSDL (xem MemberService.issueCard)
                 String cardId = app.members.issueCard(pin, admin, m, photoBytes);

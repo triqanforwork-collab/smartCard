@@ -112,7 +112,7 @@ public class HistoryForm extends javax.swing.JPanel {
     }//GEN-LAST:event_formComponentShown
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
-        app.go(app.member != null ? MainFrame.INFO : MainFrame.MEMBERS);
+        app.go(app.member != null ? MainFrame.INFO : MainFrame.ADMIN_HOME);
     }//GEN-LAST:event_btnBackActionPerformed
 
     /** Bảng chỉ để xem, không cho sửa ô. */

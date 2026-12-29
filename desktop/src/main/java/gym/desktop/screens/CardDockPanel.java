@@ -125,7 +125,7 @@ public class CardDockPanel extends JPanel {
             if (!st.initialized()) return new ReaderCard("Thẻ trắng", "Chưa phát hành (cần Admin đăng nhập)", true);
             java.security.PublicKey key = probe.getPublicKey();
             String disabled = app.db.disabledCardOwner(key);
-            if (disabled != null) return new ReaderCard(name(disabled), "Đã báo mất / đổi thẻ (bị vô hiệu)", false);
+            if (disabled != null) return new ReaderCard(name(disabled), "Báo mất / đổi thẻ / đã hủy (bị vô hiệu)", false);
             String maHV = app.db.memberByKey(key);
             if (maHV == null) return new ReaderCard("Thẻ lạ", "Chưa đăng ký trong CSDL", false);
             return memberCard(maHV, st.blocked());
@@ -219,6 +219,9 @@ public class CardDockPanel extends JPanel {
         } else if (Database.BROKEN.equals(memberStatus)) {
             subText = "Thẻ hỏng (chờ cấp lại)";
             subColor = new Color(190, 0, 0);
+        } else if (Database.CANCELLED.equals(memberStatus)) {
+            subText = "Đã hủy thẻ (hội viên ngừng tập)";
+            subColor = gym.desktop.Ui.GRAY;
         } else if (vc.isBlocked()) {
             subText = "Bị khóa PIN (cần Admin mở khóa)";
             subColor = new Color(190, 0, 0);
@@ -257,8 +260,8 @@ public class CardDockPanel extends JPanel {
         try {
             app.virtualCards.insert(vc);
             app.activeReader = CardService.VIRTUAL_READER;
-            // Check-in tự quẹt; Danh sách hội viên: nhân viên cắm thẻ để Mở khóa / Đổi PIN, không chuyển sang màn Nhập PIN
-            if (MainFrame.CHECKIN.equals(app.currentScreen()) || MainFrame.MEMBERS.equals(app.currentScreen())) {
+            // Check-in tự quẹt; Quản trị: nhân viên cắm thẻ để Mở khóa / Đổi PIN, không chuyển sang màn Nhập PIN
+            if (MainFrame.CHECKIN.equals(app.currentScreen()) || MainFrame.ADMIN_HOME.equals(app.currentScreen())) {
                 return;
             }
             if (MainFrame.CONNECT.equals(app.currentScreen())) {
@@ -289,7 +292,6 @@ public class CardDockPanel extends JPanel {
                 && !MainFrame.ADMIN_HOME.equals(app.currentScreen())
                 && !MainFrame.ADMIN_LOGIN.equals(app.currentScreen())
                 && !MainFrame.ADMIN_REGISTER.equals(app.currentScreen())
-                && !MainFrame.MEMBERS.equals(app.currentScreen())
                 && !MainFrame.PACKAGES.equals(app.currentScreen())
                 && !MainFrame.LOGS.equals(app.currentScreen())
                 && !MainFrame.ADMIN_PASSWORD.equals(app.currentScreen())

@@ -24,7 +24,7 @@
               <Group type="103" groupAlignment="0" attributes="0">
                   <Component id="lblTitle" min="-2" max="-2" attributes="0"/>
                   <Component id="pnlStats" max="32767" attributes="0"/>
-                  <Component id="scrTable" pref="820" max="32767" attributes="0"/>
+                  <Component id="pnlMembers" pref="820" max="32767" attributes="0"/>
               </Group>
               <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
           </Group>
@@ -41,8 +41,6 @@
               <Component id="btnLogs" min="-2" max="-2" attributes="0"/>
               <EmptySpace max="-2" attributes="0"/>
               <Component id="btnPackages" min="-2" max="-2" attributes="0"/>
-              <EmptySpace max="-2" attributes="0"/>
-              <Component id="btnMembers" min="-2" max="-2" attributes="0"/>
               <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
           </Group>
       </Group>
@@ -55,7 +53,7 @@
               <EmptySpace min="-2" pref="24" max="-2" attributes="0"/>
               <Component id="pnlStats" min="-2" max="-2" attributes="0"/>
               <EmptySpace min="-2" pref="12" max="-2" attributes="0"/>
-              <Component id="scrTable" pref="300" max="32767" attributes="0"/>
+              <Component id="pnlMembers" pref="270" max="32767" attributes="0"/>
               <EmptySpace min="-2" pref="16" max="-2" attributes="0"/>
               <Group type="103" groupAlignment="3" attributes="0">
                   <Component alignment="3" id="btnBack" min="-2" max="-2" attributes="0"/>
@@ -64,7 +62,6 @@
                   <Component alignment="3" id="btnAdminPin" min="-2" max="-2" attributes="0"/>
                   <Component alignment="3" id="btnLogs" min="-2" max="-2" attributes="0"/>
                   <Component alignment="3" id="btnPackages" min="-2" max="-2" attributes="0"/>
-                  <Component alignment="3" id="btnMembers" min="-2" max="-2" attributes="0"/>
               </Group>
               <EmptySpace min="-2" pref="20" max="-2" attributes="0"/>
           </Group>
@@ -302,16 +299,12 @@
         </Container>
       </SubComponents>
     </Container>
-    <Container class="javax.swing.JScrollPane" name="scrTable">
-      <AuxValues>
-        <AuxValue name="autoScrollPane" type="java.lang.Boolean" value="true"/>
-      </AuxValues>
+    <Container class="javax.swing.JPanel" name="pnlMembers">
+      <Properties>
+        <Property name="opaque" type="boolean" value="false"/>
+      </Properties>
 
-      <Layout class="org.netbeans.modules.form.compat2.layouts.support.JScrollPaneSupportLayout"/>
-      <SubComponents>
-        <Component class="javax.swing.JTable" name="tblExpiring">
-        </Component>
-      </SubComponents>
+      <Layout class="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout"/>
     </Container>
     <Component class="javax.swing.JButton" name="btnBack">
       <Properties>
@@ -359,14 +352,6 @@
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnPackagesActionPerformed"/>
-      </Events>
-    </Component>
-    <Component class="javax.swing.JButton" name="btnMembers">
-      <Properties>
-        <Property name="text" type="java.lang.String" value="Danh sách hội viên"/>
-      </Properties>
-      <Events>
-        <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnMembersActionPerformed"/>
       </Events>
     </Component>
   </SubComponents>

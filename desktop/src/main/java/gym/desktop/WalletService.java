@@ -5,11 +5,10 @@ import java.security.PublicKey;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.time.format.DateTimeParseException;
 import java.util.Arrays;
 
 /**
- * Nghiệp vụ ví: nạp tiền, thanh toán gia hạn gói tập.
+ * Nghiệp vụ ví: nạp tiền, thanh toán gói tập.
  * Mỗi giao dịch: máy tính tạo nonce, thẻ cập nhật số dư và ký, máy tính kiểm tra chữ ký
  * bằng khóa công khai trong CSDL. Chỉ ghi giao dịch vào CSDL khi chữ ký đúng.
  */
@@ -58,17 +57,18 @@ public class WalletService {
     }
 
     /**
-     * Thanh toán gói tập: trừ tiền trên thẻ, rồi gia hạn: hạn mới = (hạn cũ nếu còn hiệu lực, không thì hôm nay)
-     * cộng số tháng của gói. Trả về thông tin đã cập nhật (đã ghi lên thẻ và CSDL).
+     * Đăng ký gói tập: mỗi lúc chỉ có một gói, gói cũ còn hạn thì từ chối trước khi trừ tiền. Trừ tiền trên thẻ rồi ghi
+     * gói mới, hạn = hôm nay cộng số tháng của gói. Trả về thông tin đã cập nhật (đã ghi lên thẻ và CSDL).
      */
     public MemberInfo payPackage(MemberInfo member, Database.GymPackage pkg)
             throws CardException, CardService.CardError, SQLException {
+        requireNoActivePackage(member, LocalDate.now());
         byte[] nonce = MemberService.nonce();
         CardService.TxResult r = card.pay(pkg.price(), nonce);
-        record(member.maHV, Database.PAY, pkg.price(), nonce, r, "Gia hạn " + pkg.name());
+        record(member.maHV, Database.PAY, pkg.price(), nonce, r, "Đăng ký " + pkg.name());
 
         member.goiTap = pkg.name();
-        member.hanGoi = newExpiry(member.hanGoi, pkg.months(), LocalDate.now()).format(DATE);
+        member.hanGoi = LocalDate.now().plusMonths(pkg.months()).format(DATE);
         card.updateInfo(member);
         db.updateMember(member);
         new MemberService(card, db).updateVirtual(member.maHV, vc -> {
@@ -79,16 +79,18 @@ public class WalletService {
         return member;
     }
 
-    /** Hạn mới: nếu hạn cũ còn hiệu lực thì cộng tiếp từ hạn cũ, ngược lại cộng từ hôm nay. */
-    static LocalDate newExpiry(String oldExpiry, int months, LocalDate today) {
-        LocalDate from = today;
-        try {
-            LocalDate old = LocalDate.parse(oldExpiry, DATE);
-            if (old.isAfter(today)) from = old;
-        } catch (DateTimeParseException | NullPointerException ignored) {
-            // chưa có hạn hoặc sai định dạng: tính từ hôm nay
+    /** Còn gói thì không đăng ký gói khác. Riêng ngày cuối của gói thì được, để hôm sau tập tiếp không bị gián đoạn. */
+    public static boolean canBuyPackage(MemberInfo member, LocalDate today) {
+        LocalDate e = Database.expiry(member.hanGoi);
+        return e == null || !e.isAfter(today);
+    }
+
+    public static void requireNoActivePackage(MemberInfo member, LocalDate today) {
+        if (!canBuyPackage(member, today)) {
+            throw new IllegalStateException(member.goiTap + " còn hiệu lực đến " + member.hanGoi + " (còn "
+                    + java.time.temporal.ChronoUnit.DAYS.between(today, Database.expiry(member.hanGoi))
+                    + " ngày).\nĐăng ký gói mới được từ ngày " + member.hanGoi + ".");
         }
-        return from.plusMonths(months);
     }
 
     /** Kiểm tra giao dịch thẻ trả về rồi ghi vào CSDL; sai thì ghi nhật ký cảnh báo, báo lỗi, không ghi giao dịch. */

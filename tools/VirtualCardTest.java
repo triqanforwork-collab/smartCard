@@ -12,6 +12,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.ResultSet;
 import java.sql.Statement;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.Map;
@@ -76,6 +77,21 @@ public class VirtualCardTest {
             check("Nạp 500 rồi mua gói 1 tháng (300): số dư 200, hạn gói được ghi, giao dịch có chữ ký hợp lệ",
                     wallet.balance().balance() == 200 && after.hanGoi != null && !after.hanGoi.isEmpty()
                             && db.transactions("HV001").stream().allMatch(Database.Transaction::verified));
+            expectError("Đang còn gói thì không đăng ký thêm gói khác", () -> wallet.payPackage(db.member("HV001"), p1), "còn hiệu lực");
+            check("Bị từ chối trước khi trừ tiền: số dư vẫn 200", wallet.balance().balance() == 200);
+            LocalDate today = LocalDate.now();
+            MemberInfo x = new MemberInfo();
+            x.goiTap = "Gói 1 tháng";
+            x.hanGoi = "";
+            boolean none = WalletService.canBuyPackage(x, today);
+            java.time.format.DateTimeFormatter dmy = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy");
+            x.hanGoi = today.plusDays(1).format(dmy);
+            boolean tomorrow = WalletService.canBuyPackage(x, today);
+            x.hanGoi = today.format(dmy);
+            boolean last = WalletService.canBuyPackage(x, today);
+            x.hanGoi = today.minusDays(1).format(dmy);
+            check("Đăng ký được khi chưa có gói, đúng ngày cuối, hoặc đã hết hạn; còn 1 ngày thì chưa",
+                    none && last && WalletService.canBuyPackage(x, today) && !tomorrow);
             mgr.eject();
             card.disconnect();
 
@@ -118,6 +134,40 @@ public class VirtualCardTest {
             db.reportLost("HV001");
             card.connect(CardService.VIRTUAL_READER);
             expectError("Thẻ đã báo mất bị từ chối khi đăng nhập", () -> members.login("1234"), "vô hiệu");
+            mgr.eject();
+            card.disconnect();
+
+            System.out.println("== Hủy thẻ khi hội viên ngừng tập, đăng ký lại");
+            mgr.insert(db.virtualCardByMember("HV002"));
+            card.connect(CardService.VIRTUAL_READER);
+            members.login("5678");
+            members.changePin("HV002", "5678", "2222");
+            wallet.topUp("HV002", 1000, "87654321", null);
+            wallet.payPackage(db.member("HV002"), p1);
+            check("HV002 đang trong phòng, còn gói 1 tháng, số dư 700", members.swipe(LocalDateTime.now()).checkIn()
+                    && db.expected("HV002").balance() == 700);
+            expectError("Hủy thẻ với PIN Admin sai bị từ chối", () -> members.cancel("HV002", "11112222"), "PIN Admin không đúng");
+            check("PIN Admin sai thì thẻ vẫn hoạt động", Database.ACTIVE.equals(db.memberStatus("HV002")));
+            int total = db.stats(today).members();
+            check("Hủy thẻ: hoàn đúng số dư 700", members.cancel("HV002", "87654321") == 700);
+            check("Sau khi hủy: trạng thái Đã hủy, hết gói, lượt tập đã đóng, vẫn giữ lịch sử giao dịch",
+                    Database.CANCELLED.equals(db.memberStatus("HV002")) && Database.expiry(db.member("HV002").hanGoi) == null
+                            && db.lastVisit("HV002").closed() && db.transactions("HV002").size() == 2);
+            check("Hội viên đã hủy không tính vào tổng số hội viên", db.stats(today).members() == total - 1);
+            expectError("Hủy lần nữa bị từ chối (không hoàn tiền hai lần)", () -> members.cancel("HV002", "87654321"), "đã hủy thẻ trước đó");
+            card.connect(CardService.VIRTUAL_READER);
+            expectError("Thẻ đã hủy không check-in được", () -> members.swipe(LocalDateTime.now()), "vô hiệu");
+            card.connect(CardService.VIRTUAL_READER);
+            expectError("Thẻ đã hủy không đăng nhập được dù đúng PIN", () -> members.login("2222"), "vô hiệu");
+            mgr.eject();
+            card.disconnect();
+            check("Báo mất rồi mới hủy: hoàn số dư 200 theo CSDL, không cần thẻ", members.cancel("HV001", "87654321") == 200);
+            mgr.insert(db.createVirtualCard("Thẻ trắng 4"));
+            card.connect(CardService.VIRTUAL_READER);
+            members.reissueCard("1111", "87654321", db.member("HV002"), null);
+            check("Đăng ký lại bằng mã cũ: thẻ hoạt động, số dư bắt đầu từ 0 (tiền cũ đã hoàn), chưa có gói",
+                    Database.ACTIVE.equals(db.memberStatus("HV002")) && wallet.balance().balance() == 0
+                            && db.expected("HV002").balance() == 0 && Database.expiry(db.member("HV002").hanGoi) == null);
             mgr.eject();
             card.disconnect();
         }

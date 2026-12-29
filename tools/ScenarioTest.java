@@ -77,17 +77,21 @@ public class ScenarioTest {
             members.changePin("HV100", "1111", "1234");
             check("Đổi PIN xong thẻ hết đòi đổi", !card.getStatus().mustChangePin());
 
-            section("K01. Bước 4–7: nạp tiền, gia hạn gói, không đủ tiền, lịch sử");
+            section("K01. Bước 4–7: nạp tiền, đăng ký gói, không đủ tiền, lịch sử");
             CardService.TxResult t = wallet.topUp("HV100", 2000, "87654321", null);
             check("Nạp 2000: số dư 2000, ghi CSDL 1 giao dịch hợp lệ", t.balance() == 2000 && db.transactions("HV100").size() == 1);
             Database.GymPackage p3 = pkg(db, 3), p12 = pkg(db, 12);
+            MemberInfo noPkg = card.getInfo();
+            expectSw("Gói 12 tháng (2800) khi còn 2000 bị từ chối", () -> wallet.payPackage(noPkg, p12), 0x6910);
+            check("Sau khi bị từ chối: số dư vẫn 2000, CSDL vẫn 1 giao dịch",
+                    wallet.balance().balance() == 2000 && db.transactions("HV100").size() == 1);
             m = wallet.payPackage(card.getInfo(), p3);
             String expect = LocalDate.now().plusMonths(3).format(dmy);
             check("Gói 3 tháng: số dư 1200, hạn mới " + m.hanGoi + " (mong đợi " + expect + ")",
                     wallet.balance().balance() == 1200 && m.hanGoi.equals(expect) && card.getInfo().hanGoi.equals(expect));
             MemberInfo cur = m;
-            expectSw("Gói 12 tháng (2800) khi còn 1200 bị từ chối", () -> wallet.payPackage(cur, p12), 0x6910);
-            check("Sau khi bị từ chối: số dư vẫn 1200, CSDL vẫn 2 giao dịch",
+            expectError("Đang còn gói 3 tháng thì không đăng ký thêm gói 1 tháng", () -> wallet.payPackage(cur, pkg(db, 1)), "còn hiệu lực");
+            check("Sau khi bị từ chối: không trừ tiền, số dư vẫn 1200, CSDL vẫn 2 giao dịch",
                     wallet.balance().balance() == 1200 && db.transactions("HV100").size() == 2);
             check("Lịch sử: 2 giao dịch đều có chữ ký hợp lệ, mới nhất là thanh toán",
                     db.transactions("HV100").stream().allMatch(Database.Transaction::verified)
@@ -213,7 +217,7 @@ public class ScenarioTest {
             db.updatePackage(p2.id(), "Gói 2 tháng", 2, 600);
             check("Sửa giá thành 600", pkg(db, 2).price() == 600);
             db.setPackageActive(p2.id(), false);
-            check("Ngừng bán: không hiện ở màn Gia hạn, vẫn còn trong Quản lý gói",
+            check("Ngừng bán: không hiện ở màn Đăng ký gói tập, vẫn còn trong Quản lý gói",
                     db.packages().stream().noneMatch(x -> x.id() == p2.id()) && db.allPackages().stream().anyMatch(x -> x.id() == p2.id()));
             check("Đổi mật khẩu với mật khẩu cũ sai bị từ chối", !db.changeAdminPassword("admin", "sai".toCharArray(), "moi123456".toCharArray()));
             check("Đổi mật khẩu đúng: mật khẩu mới đăng nhập được, mật khẩu cũ thì không",

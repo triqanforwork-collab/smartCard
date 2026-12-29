@@ -6,7 +6,7 @@ import javax.swing.JOptionPane;
 
 /**
  * Xem thông tin hội viên (đọc từ thẻ mỗi lần mở màn hình). Sửa họ tên, ngày sinh, SĐT, ảnh ở màn Đổi thông tin.
- * Gói tập và hạn gói chỉ đổi khi thanh toán gia hạn, nên không cho sửa tay.
+ * Gói tập và hạn gói chỉ đổi khi đăng ký gói, nên không cho sửa tay.
  */
 public class InfoForm extends javax.swing.JPanel {
     private final MainFrame app;
@@ -22,7 +22,7 @@ public class InfoForm extends javax.swing.JPanel {
         }
     }
 
-    /** Dòng Gói tập: tên gói, ngày hết hạn kèm số ngày còn lại; chưa có gói thì nút thành "Mua gói". */
+    /** Dòng Gói tập: tên gói, ngày hết hạn kèm số ngày còn lại. */
     private void showPackage(MemberInfo m) {
         java.time.LocalDate e = gym.desktop.Database.expiry(m.hanGoi);
         long left = e == null ? 0 : java.time.temporal.ChronoUnit.DAYS.between(java.time.LocalDate.now(), e);
@@ -32,7 +32,6 @@ public class InfoForm extends javax.swing.JPanel {
                 : left == 0 ? "Hết hạn hôm nay, " + m.hanGoi
                 : "Hết hạn " + m.hanGoi + ", còn " + left + " ngày");
         lblHanGoi.setForeground(left < 0 ? gym.desktop.Ui.RED : null);
-        btnPay.setText(e == null ? "Mua gói" : "Gia hạn gói");
     }
 
     /** This method is called from within the constructor to
@@ -134,7 +133,7 @@ public class InfoForm extends javax.swing.JPanel {
             }
         });
 
-        btnPay.setText("Gia hạn gói");
+        btnPay.setText("Mua gói");
         btnPay.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 btnPayActionPerformed(evt);
@@ -307,7 +306,12 @@ public class InfoForm extends javax.swing.JPanel {
     }
 
     private void btnPayActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPayActionPerformed
-        app.go(MainFrame.PAY);
+        try {
+            gym.desktop.WalletService.requireNoActivePackage(app.member, java.time.LocalDate.now());
+            app.go(MainFrame.PAY);
+        } catch (IllegalStateException e) {   // đang có gói: báo ngày đăng ký được gói mới
+            javax.swing.JOptionPane.showMessageDialog(this, e.getMessage(), "Đang có gói tập", javax.swing.JOptionPane.INFORMATION_MESSAGE);
+        }
     }//GEN-LAST:event_btnPayActionPerformed
 
     private void btnEditActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnEditActionPerformed

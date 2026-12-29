@@ -28,7 +28,8 @@ public class Database implements AutoCloseable {
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
     public static final String TOPUP = "Nạp tiền", PAY = "Thanh toán", TRANSFER = "Chuyển số dư";
-    public static final String ACTIVE = "Hoạt động", LOST = "Đã báo mất", BROKEN = "Thẻ hỏng";
+    public static final String ACTIVE = "Hoạt động", LOST = "Đã báo mất", BROKEN = "Thẻ hỏng",
+            CANCELLED = "Đã hủy";
 
     public record GymPackage(int id, String name, int months, long price, boolean active) {
         @Override
@@ -614,6 +615,22 @@ public class Database implements AutoCloseable {
         }
     }
 
+    /**
+     * Hội viên ngừng tập: vô hiệu thẻ (nếu chưa vô hiệu vì mất / hỏng), xóa gói tập còn lại và đóng lượt tập đang mở.
+     * Hồ sơ, giao dịch và nhật ký giữ nguyên để tra cứu, và để hội viên đăng ký lại bằng mã cũ.
+     */
+    public void cancelMember(String maHV) throws SQLException {
+        if (ACTIVE.equals(memberStatus(maHV))) disableCard(maHV, CANCELLED);
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE members SET trang_thai = ?, goi_tap = '', han_goi = '' WHERE ma_hv = ?")) {
+            ps.setString(1, CANCELLED);
+            ps.setString(2, maHV);
+            ps.executeUpdate();
+        }
+        Visit v = lastVisit(maHV);
+        if (v != null && !v.closed()) checkOut(v.id(), LocalDateTime.now());
+    }
+
     /** Khóa này có phải của một thẻ đã báo mất của hội viên không. */
     public boolean isLostCard(String maHV, PublicKey key) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("SELECT public_key FROM lost_cards WHERE ma_hv = ?")) {
@@ -648,7 +665,7 @@ public class Database implements AutoCloseable {
 
     // ==================== Gói tập ====================
 
-    /** Các gói đang bán (hiện ở màn Gia hạn). */
+    /** Các gói đang bán (hiện ở màn Đăng ký gói tập). */
     public List<GymPackage> packages() throws SQLException {
         return queryPackages("SELECT * FROM packages WHERE dang_ban = 1 ORDER BY so_thang, id");
     }
@@ -889,9 +906,11 @@ public class Database implements AutoCloseable {
         return list;
     }
 
+    /** Số liệu cho màn Quản trị; hội viên đã hủy thẻ không tính vào tổng. */
     public Stats stats(LocalDate today) throws SQLException {
         int total = 0, active = 0, expired = 0, lost = 0, broken = 0;
         for (Member m : members("")) {
+            if (CANCELLED.equals(m.status())) continue;
             total++;
             LocalDate e = expiry(m.info().hanGoi);
             if (e != null && !e.isBefore(today)) active++;

@@ -2,20 +2,37 @@ package gym.desktop.screens;
 
 import gym.desktop.Database;
 import gym.desktop.MainFrame;
-import gym.desktop.MemberInfo;
 import java.time.LocalDate;
-import java.time.temporal.ChronoUnit;
 
-/** Màn chính của Admin: số liệu thống kê, hội viên sắp hết hạn, và lối vào các chức năng quản trị. */
+/** Màn chính của Admin: số liệu thống kê (bấm ô để lọc), danh sách hội viên, và lối vào các chức năng quản trị. */
 public class AdminHomeForm extends javax.swing.JPanel {
     private final MainFrame app;
+    private final MembersForm members;
 
     public AdminHomeForm(MainFrame app) {
         this.app = app;
         initComponents();
         setName(MainFrame.ADMIN_HOME);
-        gym.desktop.Ui.primary(btnMembers); gym.desktop.Ui.styleTable(tblExpiring);
+        members = new MembersForm(app);
+        pnlMembers.add(members, java.awt.BorderLayout.CENTER);
         styleTiles();
+        filterOnClick(tileMembers, MembersForm.ALL);
+        filterOnClick(tileWaiting, MembersForm.WAITING);
+        filterOnClick(tileExpiring, MembersForm.EXPIRING);
+    }
+
+    /** Bấm ô số liệu thì danh sách bên dưới lọc đúng những hội viên đó. */
+    private void filterOnClick(javax.swing.JPanel tile, int filter) {
+        java.awt.event.MouseAdapter click = new java.awt.event.MouseAdapter() {
+            @Override
+            public void mouseClicked(java.awt.event.MouseEvent e) {
+                members.showFilter(filter);
+            }
+        };
+        tile.addMouseListener(click);
+        for (java.awt.Component c : tile.getComponents()) c.addMouseListener(click);   // nhãn và số che gần hết ô
+        for (java.awt.Component c : tile.getComponents()) c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        tile.setToolTipText("Bấm để lọc danh sách bên dưới");
     }
 
     /** Ô thống kê: nền trắng bo góc, nhãn xám nhỏ, số to đậm. */
@@ -77,15 +94,13 @@ public class AdminHomeForm extends javax.swing.JPanel {
         tileWarnings = new javax.swing.JPanel();
         lblWarnings = new javax.swing.JLabel();
         txtWarnings = new javax.swing.JTextField();
-        scrTable = new javax.swing.JScrollPane();
-        tblExpiring = new javax.swing.JTable();
+        pnlMembers = new javax.swing.JPanel();
         btnBack = new javax.swing.JButton();
         btnLogout = new javax.swing.JButton();
         btnPassword = new javax.swing.JButton();
         btnAdminPin = new javax.swing.JButton();
         btnLogs = new javax.swing.JButton();
         btnPackages = new javax.swing.JButton();
-        btnMembers = new javax.swing.JButton();
 
         addComponentListener(new java.awt.event.ComponentAdapter() {
             public void componentShown(java.awt.event.ComponentEvent evt) {
@@ -179,7 +194,8 @@ public class AdminHomeForm extends javax.swing.JPanel {
 
         pnlStats.add(tileWarnings);
 
-        scrTable.setViewportView(tblExpiring);
+        pnlMembers.setOpaque(false);
+        pnlMembers.setLayout(new java.awt.BorderLayout());
 
         btnBack.setText("Quay lại");
         btnBack.addActionListener(new java.awt.event.ActionListener() {
@@ -223,13 +239,6 @@ public class AdminHomeForm extends javax.swing.JPanel {
             }
         });
 
-        btnMembers.setText("Danh sách hội viên");
-        btnMembers.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                btnMembersActionPerformed(evt);
-            }
-        });
-
         javax.swing.GroupLayout layout = new javax.swing.GroupLayout(this);
         this.setLayout(layout);
         layout.setHorizontalGroup(
@@ -239,7 +248,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.LEADING)
                     .addComponent(lblTitle)
                     .addComponent(pnlStats, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)
-                    .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE))
+                    .addComponent(pnlMembers, javax.swing.GroupLayout.DEFAULT_SIZE, 820, Short.MAX_VALUE))
                 .addGap(24, 24, 24))
             .addGroup(javax.swing.GroupLayout.Alignment.TRAILING, layout.createSequentialGroup()
                 .addGap(0, 0, Short.MAX_VALUE)
@@ -254,8 +263,6 @@ public class AdminHomeForm extends javax.swing.JPanel {
                 .addComponent(btnLogs)
                 .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
                 .addComponent(btnPackages)
-                .addPreferredGap(javax.swing.LayoutStyle.ComponentPlacement.RELATED)
-                .addComponent(btnMembers)
                 .addGap(24, 24, 24))
         );
         layout.setVerticalGroup(
@@ -266,7 +273,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
                 .addGap(24, 24, 24)
                 .addComponent(pnlStats, javax.swing.GroupLayout.PREFERRED_SIZE, javax.swing.GroupLayout.DEFAULT_SIZE, javax.swing.GroupLayout.PREFERRED_SIZE)
                 .addGap(12, 12, 12)
-                .addComponent(scrTable, javax.swing.GroupLayout.DEFAULT_SIZE, 300, Short.MAX_VALUE)
+                .addComponent(pnlMembers, javax.swing.GroupLayout.DEFAULT_SIZE, 270, Short.MAX_VALUE)
                 .addGap(16, 16, 16)
                 .addGroup(layout.createParallelGroup(javax.swing.GroupLayout.Alignment.BASELINE)
                     .addComponent(btnBack)
@@ -274,8 +281,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
                     .addComponent(btnPassword)
                     .addComponent(btnAdminPin)
                     .addComponent(btnLogs)
-                    .addComponent(btnPackages)
-                    .addComponent(btnMembers))
+                    .addComponent(btnPackages))
                 .addGap(20, 20, 20))
         );
     }
@@ -286,9 +292,13 @@ public class AdminHomeForm extends javax.swing.JPanel {
             app.go(MainFrame.CONNECT);
             return;
         }
+        members.showFilter(MembersForm.ALL);
+        reload();
+    }//GEN-LAST:event_formComponentShown
 
+    /** Nạp lại số liệu và danh sách (giữ nguyên bộ lọc). */
+    public void reload() {
         LocalDate today = LocalDate.now();
-        javax.swing.table.DefaultTableModel m = model("Sắp hết hạn: Mã HV", "Họ tên", "SĐT", "Gói tập", "Hạn gói", "Còn (ngày)");
         try {
             Database.Stats s = app.db.stats(today);
             txtAdmin.setText(app.admin);
@@ -301,15 +311,11 @@ public class AdminHomeForm extends javax.swing.JPanel {
             txtWarnings.setText(String.valueOf(s.warningsToday()));
             txtWarnings.setForeground(s.warningsToday() > 0 ? gym.desktop.Ui.RED : null);
             txtExpiring.setForeground(s.expiringSoon() > 0 ? gym.desktop.Ui.ORANGE : null);
-            for (MemberInfo h : app.db.expiringWithin(7, today)) {
-                m.addRow(new Object[]{h.maHV, h.hoTen, h.sdt, h.goiTap, h.hanGoi,
-                        ChronoUnit.DAYS.between(today, Database.expiry(h.hanGoi))});
-            }
         } catch (Exception e) {
             app.error(e);
         }
-        tblExpiring.setModel(m);
-    }//GEN-LAST:event_formComponentShown
+        members.search();
+    }
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
         app.go(MainFrame.CONNECT);
@@ -337,19 +343,6 @@ public class AdminHomeForm extends javax.swing.JPanel {
         app.go(MainFrame.PACKAGES);
     }//GEN-LAST:event_btnPackagesActionPerformed
 
-    private void btnMembersActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnMembersActionPerformed
-        app.go(MainFrame.MEMBERS);
-    }//GEN-LAST:event_btnMembersActionPerformed
-
-    /** Bảng chỉ để xem, không cho sửa ô. */
-    private static javax.swing.table.DefaultTableModel model(String... columns) {
-        return new javax.swing.table.DefaultTableModel(columns, 0) {
-            @Override
-            public boolean isCellEditable(int row, int column) {
-                return false;
-            }
-        };
-    }
 
 
     // Variables declaration - do not modify//GEN-BEGIN:variables
@@ -357,7 +350,6 @@ public class AdminHomeForm extends javax.swing.JPanel {
     private javax.swing.JButton btnBack;
     private javax.swing.JButton btnLogout;
     private javax.swing.JButton btnLogs;
-    private javax.swing.JButton btnMembers;
     private javax.swing.JButton btnPackages;
     private javax.swing.JButton btnPassword;
     private javax.swing.JLabel lblAdmin;
@@ -369,7 +361,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
     private javax.swing.JLabel lblTopUp;
     private javax.swing.JLabel lblWaiting;
     private javax.swing.JLabel lblWarnings;
-    private javax.swing.JScrollPane scrTable;
+    private javax.swing.JPanel pnlMembers;
     private javax.swing.JPanel pnlStats;
     private javax.swing.JPanel tileAdmin;
     private javax.swing.JPanel tileMembers;
@@ -379,7 +371,6 @@ public class AdminHomeForm extends javax.swing.JPanel {
     private javax.swing.JPanel tileCheckIns;
     private javax.swing.JPanel tileInside;
     private javax.swing.JPanel tileWarnings;
-    private javax.swing.JTable tblExpiring;
     private javax.swing.JTextField txtAdmin;
     private javax.swing.JTextField txtCheckIns;
     private javax.swing.JTextField txtExpiring;

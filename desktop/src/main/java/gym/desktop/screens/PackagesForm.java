@@ -4,7 +4,7 @@ import gym.desktop.Database;
 import gym.desktop.MainFrame;
 import java.util.List;
 
-/** Admin thêm gói, sửa tên / số tháng / giá, ngừng bán hoặc mở bán lại. Gói ngừng bán không hiện ở màn Gia hạn. */
+/** Admin thêm gói, sửa tên / số tháng / giá, ngừng bán hoặc mở bán lại. Gói ngừng bán không hiện ở màn Đăng ký gói tập. */
 public class PackagesForm extends javax.swing.JPanel {
     private final MainFrame app;
     private List<Database.GymPackage> rows = List.of();

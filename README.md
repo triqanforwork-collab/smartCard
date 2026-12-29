@@ -18,7 +18,7 @@ gym-card/
 │   ├── db.properties.example   mẫu cấu hình MySQL
 │   └── src/main/java/gym/desktop/
 │       ├── CardService.java       gửi lệnh APDU tới thẻ (đầu đọc JCIDE hoặc đầu đọc ảo đa thẻ)
-│       ├── MemberService.java     phát hành, đăng nhập, đối chiếu số dư, báo mất / cấp lại, check-in / check-out quẹt thẻ
+│       ├── MemberService.java     phát hành, đăng nhập, đối chiếu số dư, báo mất / hủy / cấp lại, check-in / check-out quẹt thẻ
 │       ├── WalletService.java     nạp tiền, thanh toán gói, kiểm tra chữ ký RSA
 │       ├── Database.java          CSDL: hội viên, giao dịch, gói tập, Admin, nhật ký, check-in, thẻ ảo
 │       ├── VirtualCard*.java      khay đa thẻ ảo: thẻ mô phỏng bằng phần mềm, lưu trong CSDL
@@ -57,7 +57,7 @@ Sau đó chép `desktop/db.properties.example` thành `desktop/db.properties`, �
 
 ### Nạp tiền QR / VNPay Sandbox
 
-Hội viên đăng nhập thẻ, bấm **Nạp tiền** (hoặc **Gia hạn gói** khi số dư không đủ), nhập PIN của mình, chọn số tiền, bấm **Tạo mã QR**.
+Hội viên đăng nhập thẻ, bấm **Nạp tiền** (hoặc **Mua gói** khi số dư không đủ), nhập PIN của mình, chọn số tiền, bấm **Tạo mã QR**.
 Quét QR bằng điện thoại cùng Wi-Fi (hoặc **Mở QR trên trình duyệt**) rồi bấm **Xác nhận thanh toán**: phần mềm tự nạp tiền vào thẻ.
 Nút **VNPay Sandbox** dùng cổng thử nghiệm thật của VNPay; lần đầu nhập `vnp_TmnCode`, `vnp_HashSecret`
 (đăng ký miễn phí tại https://sandbox.vnpayment.vn/devreg/, lưu vào `vnpay.properties`, đã nằm trong `.gitignore`).
@@ -67,10 +67,10 @@ Nút **VNPay Sandbox** dùng cổng thử nghiệm thật của VNPay; lần đ�
 | Lệnh (chạy trong `gym-card`) | Kết quả |
 |---|---|
 | `java tools/AppletTest.java` | 131/131, 17 lệnh APDU (cần thẻ trắng JCIDE) |
-| `java -cp "%CP%" tools/ScenarioTest.java` | 75/75, kịch bản đầy đủ qua các lớp dịch vụ (cần thẻ trắng JCIDE) |
+| `java -cp "%CP%" tools/ScenarioTest.java` | 77 phép thử, kịch bản đầy đủ qua các lớp dịch vụ (cần thẻ trắng JCIDE) |
 | `java -cp "%CP%" tools/ScenarioTest.java reissue` | 10/10, cấp lại thẻ (bấm Run lại trong JCIDE trước) |
 | `java -cp "%CP%" tools/DbCheck.java [url user mật_khẩu]` | 33/33, lớp CSDL, không cần thẻ; có url thì chạy trên MySQL (tên CSDL phải chứa `test`) |
-| `java -cp "%CP%" tools/VirtualCardTest.java` | 34/34, khay đa thẻ ảo, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
+| `java -cp "%CP%" tools/VirtualCardTest.java` | 48/48, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
 | `java tools/FakeCard.java HV001 "Lê Văn An" 1234` | tạo thẻ giả để demo phát hiện thẻ giả |
 
 `%CP%` (sau khi build trong NetBeans):

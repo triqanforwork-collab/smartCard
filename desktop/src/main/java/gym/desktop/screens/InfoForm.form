@@ -259,7 +259,7 @@
     </Component>
     <Component class="javax.swing.JButton" name="btnPay">
       <Properties>
-        <Property name="text" type="java.lang.String" value="Gia hạn gói"/>
+        <Property name="text" type="java.lang.String" value="Mua gói"/>
       </Properties>
       <Events>
         <EventHandler event="actionPerformed" listener="java.awt.event.ActionListener" parameters="java.awt.event.ActionEvent" handler="btnPayActionPerformed"/>

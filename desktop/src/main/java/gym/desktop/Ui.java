@@ -62,10 +62,10 @@ public final class Ui {
     static Color statusColor(String s) {
         return switch (s) {
             case "Còn hạn", "Hoạt động", "Đang bán" -> GREEN;
-            case "Hết hạn", "Đã báo mất", "CẢNH BÁO" -> RED;
+            case "Hết hạn", "Đã báo mất", "Đã hủy", "CẢNH BÁO" -> RED;
             case "Thẻ hỏng" -> ORANGE;
             case "Chưa có gói", "Ngừng bán" -> GRAY;
-            default -> null;
+            default -> s.startsWith("Sắp hết") ? ORANGE : null;
         };
     }
 }

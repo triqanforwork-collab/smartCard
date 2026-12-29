@@ -70,7 +70,7 @@ public class MemberService {
         if (isCardDisabled(info.maHV)) {
             db.log(info.maHV, "Dùng thẻ đã báo mất", "Thẻ bị từ chối", true);
             card.disconnect();
-            throw new CardService.CardError(0, "Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ), không sử dụng được. Liên hệ quầy để được cấp lại thẻ.");
+            throw new CardService.CardError(0, "Thẻ này đã bị vô hiệu (báo mất, đổi thẻ hoặc đã hủy), không sử dụng được. Liên hệ quầy để được cấp lại thẻ.");
         }
         byte[] nonce = nonce();
         if (!verify(key, CardService.authData(nonce), card.auth(nonce))) {
@@ -88,7 +88,7 @@ public class MemberService {
     private boolean isCardDisabled(String maHV) throws CardException, CardService.CardError, SQLException {
         if (card.isVirtual()) {
             String st = db.memberStatus(maHV);
-            return Database.LOST.equals(st) || Database.BROKEN.equals(st);
+            return st != null && !Database.ACTIVE.equals(st);
         }
         return db.isLostCard(maHV, card.getPublicKey());
     }
@@ -210,11 +210,12 @@ public class MemberService {
     public String reissueCard(String pin, String adminPin, MemberInfo info, byte[] photo)
             throws CardException, CardService.CardError, SQLException {
         String status = db.memberStatus(info.maHV);
-        if (!Database.LOST.equals(status) && !Database.BROKEN.equals(status)) {
-            throw new CardService.CardError(0, "Chỉ cấp lại thẻ cho hội viên đã báo mất thẻ hoặc thẻ hỏng");
+        if (status == null || Database.ACTIVE.equals(status)) {
+            throw new CardService.CardError(0, "Chỉ cấp lại thẻ cho hội viên đã báo mất thẻ, thẻ hỏng hoặc đã hủy thẻ");
         }
+        boolean rejoin = Database.CANCELLED.equals(status);
         prepareAdminPin(null, adminPin, null);
-        long oldBalance = db.expected(info.maHV).balance();
+        long oldBalance = rejoin ? 0 : db.expected(info.maHV).balance();   // đã hủy thẻ: số dư cũ đã hoàn tiền mặt
         String cardId = db.nextCardId(LocalDate.now());
         card.init(pin, adminPin, cardId, info);
         card.verifyPin(pin);
@@ -226,15 +227,36 @@ public class MemberService {
         if (oldBalance > 0) {
             new WalletService(card, db).deposit(info.maHV, oldBalance, adminPin, Database.TRANSFER, "Chuyển số dư từ thẻ đã báo mất");
         }
-        db.log(info.maHV, "Cấp lại thẻ", "Chuyển số dư " + Money.vnd(oldBalance) + " sang thẻ mới " + cardId, false);
+        db.log(info.maHV, rejoin ? "Đăng ký lại" : "Cấp lại thẻ", rejoin ? "Thẻ mới " + cardId : "Chuyển số dư " + Money.vnd(oldBalance) + " sang thẻ mới " + cardId, false);
         return cardId;
+    }
+
+    /**
+     * Hủy thẻ khi hội viên không tập nữa (không cần cắm thẻ, thẻ mất vẫn hủy được): đòi PIN Admin vì có hoàn tiền,
+     * vô hiệu thẻ, bỏ gói tập còn lại. Trả về số dư (nghìn đồng, theo CSDL) mà quầy phải hoàn tiền mặt.
+     */
+    public long cancel(String maHV, String adminPin) throws SQLException {
+        MemberInfo m = db.member(maHV);
+        if (m == null) throw new IllegalArgumentException("Không có hội viên " + maHV);
+        if (Database.CANCELLED.equals(db.memberStatus(maHV))) throw new IllegalStateException(maHV + " đã hủy thẻ trước đó");
+        if (!db.checkAdminPin(adminPin, db.adminPinVersion())) {
+            db.log(maHV, "Hủy thẻ thất bại", WRONG_ADMIN_PIN, true);
+            throw new IllegalArgumentException(WRONG_ADMIN_PIN);
+        }
+        long refund = db.expected(maHV).balance();
+        db.cancelMember(maHV);
+        boolean hasPackage = Database.expiry(m.hanGoi) != null;
+        db.log(maHV, "Hủy thẻ", "Hoàn số dư " + Money.vnd(refund)
+                + (hasPackage ? ", dừng " + m.goiTap + " (hạn " + m.hanGoi + ")" : ""), false);
+        card.notifyVirtualChanged();
+        return refund;
     }
 
     /** Kết quả một lần quẹt thẻ ở quầy: vào (checkIn = true, kèm số ngày còn lại) hoặc ra (kèm thời gian tập). */
     public record Swipe(MemberInfo member, boolean checkIn, long daysLeft, Duration stayed) {
     }
 
-    /** Gói còn từ chừng này ngày trở xuống thì nhắc gia hạn khi check-in. */
+    /** Gói còn từ chừng này ngày trở xuống thì báo sắp hết gói khi check-in. */
     public static final int REMIND_DAYS = 7;
     /** Lượt vào quá chừng này giờ (hoặc sang ngày khác) mà chưa check-out thì coi như quên check-out, tự đóng. */
     public static final int MAX_STAY_HOURS = 6;
@@ -255,16 +277,16 @@ public class MemberService {
             maHV = db.virtualMemberByKey(key);
             if (maHV != null) {
                 String st = db.memberStatus(maHV);
-                if (Database.LOST.equals(st) || Database.BROKEN.equals(st)) {
+                if (st != null && !Database.ACTIVE.equals(st)) {
                     db.log(maHV, "Dùng thẻ đã báo mất", "Check-in bị từ chối", true);
-                    throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ). Mời ra quầy.");
+                    throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất, đổi thẻ hoặc đã hủy). Mời ra quầy.");
                 }
             }
         } else {
             String disabled = db.disabledCardOwner(key);
             if (disabled != null) {
                 db.log(disabled, "Dùng thẻ đã báo mất", "Check-in bị từ chối", true);
-                throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất hoặc đã đổi thẻ). Mời ra quầy.");
+                throw new IllegalStateException("Thẻ này đã bị vô hiệu (báo mất, đổi thẻ hoặc đã hủy). Mời ra quầy.");
             }
             maHV = db.memberByKey(key);
         }
@@ -299,8 +321,8 @@ public class MemberService {
         LocalDate e = Database.expiry(m.hanGoi);
         if (e == null || e.isBefore(today)) {
             db.log(maHV, "Check-in bị từ chối", e == null ? "Chưa có gói tập" : "Gói hết hạn ngày " + m.hanGoi, false);
-            throw new IllegalStateException(e == null ? m.hoTen + " chưa có gói tập. Mời ra quầy gia hạn."
-                    : "Gói của " + m.hoTen + " đã hết hạn ngày " + m.hanGoi + ". Mời ra quầy gia hạn.");
+            throw new IllegalStateException(e == null ? m.hoTen + " chưa có gói tập. Mời mua gói."
+                    : "Gói của " + m.hoTen + " đã hết hạn ngày " + m.hanGoi + ". Mời mua gói mới.");
         }
         db.addCheckIn(maHV, now);
         db.log(maHV, "Check-in", null, false);

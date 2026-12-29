@@ -5,7 +5,7 @@ import gym.desktop.MainFrame;
 import java.util.List;
 import javax.swing.JOptionPane;
 
-/** Thanh toán gói tập bằng số dư trên thẻ; hạn gói được cộng thêm và ghi lên thẻ, CSDL (xem WalletService). */
+/** Đăng ký gói tập bằng số dư trên thẻ, chỉ khi không còn gói nào hiệu lực; gói và hạn ghi lên thẻ, CSDL (xem WalletService). */
 public class PayForm extends javax.swing.JPanel {
     private final MainFrame app;
     private List<Database.GymPackage> packages = List.of();
@@ -47,7 +47,7 @@ public class PayForm extends javax.swing.JPanel {
         });
 
         lblTitle.setFont(new java.awt.Font("Segoe UI", 1, 22)); // NOI18N
-        lblTitle.setText("Gia hạn gói tập");
+        lblTitle.setText("Đăng ký gói tập");
 
         lblMember.setText("Hội viên");
 
@@ -158,22 +158,24 @@ public class PayForm extends javax.swing.JPanel {
             int i = cboPackage.getSelectedIndex();
             if (i < 0) throw new IllegalArgumentException("Chưa chọn gói tập");
             Database.GymPackage pkg = packages.get(i);
+            gym.desktop.WalletService.requireNoActivePackage(app.member, java.time.LocalDate.now());
             long bal = app.wallet.balance().balance();
             if (bal < pkg.price()) {
                 int qr = JOptionPane.showConfirmDialog(this,
                         "Số dư trên thẻ (" + gym.desktop.Money.vnd(bal) + ") chưa đủ để mua " + pkg.name() + " (" + gym.desktop.Money.vnd(pkg.price()) + ").\n"
-                                + "Bạn có muốn quét mã QR thanh toán để tự động nạp và gia hạn gói luôn không?",
+                                + "Bạn có muốn quét mã QR thanh toán để tự động nạp và đăng ký gói luôn không?",
                         "Số dư chưa đủ", JOptionPane.YES_NO_OPTION);
                 if (qr == JOptionPane.YES_OPTION && QrPayDialog.open(app, this, pkg)) {
-                    refresh();
+                    app.go(MainFrame.INFO);
                 }
                 return;
             }
-            if (JOptionPane.showConfirmDialog(this, "Thanh toán " + gym.desktop.Money.vnd(pkg.price()) + " cho " + pkg.name() + "?",
+            if (JOptionPane.showConfirmDialog(this, "Thanh toán " + gym.desktop.Money.vnd(pkg.price()) + " cho " + pkg.name() + "?\nThời hạn: từ hôm nay đến "
+                            + java.time.LocalDate.now().plusMonths(pkg.months()).format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")) + ".",
                     "Xác nhận", JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) return;
             app.member = app.wallet.payPackage(app.member, pkg);
-            refresh();
-            JOptionPane.showMessageDialog(this, "Đã gia hạn " + pkg.name() + ". Hạn mới: " + app.member.hanGoi);
+            JOptionPane.showMessageDialog(this, "Đã đăng ký " + pkg.name() + ". Hạn gói: " + app.member.hanGoi);
+            app.go(MainFrame.INFO);
         } catch (Exception e) {
             app.error(e);
         }
