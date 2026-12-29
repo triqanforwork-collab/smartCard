@@ -50,6 +50,9 @@ public class MainFrame extends JFrame {
     /** PIN Admin được lưu tạm trong RAM để Kiosk QR tự động nạp tiền sau khi cổng thanh toán xác nhận. */
     public String kioskAdminPin;
 
+    /** Khay thẻ bên phải; nội dung theo đầu đọc đang chọn (activeReader). */
+    public final CardDockPanel dock;
+
     private String screen = CONNECT;
     private long lastActivity = System.currentTimeMillis();
 
@@ -88,7 +91,8 @@ public class MainFrame extends JFrame {
 
         JPanel shell = new JPanel(new BorderLayout());
         shell.add(root, BorderLayout.CENTER);
-        shell.add(new CardDockPanel(this), BorderLayout.EAST);
+        dock = new CardDockPanel(this);
+        shell.add(dock, BorderLayout.EAST);
         setContentPane(shell);
         setDefaultCloseOperation(EXIT_ON_CLOSE);
         addWindowListener(new WindowAdapter() {

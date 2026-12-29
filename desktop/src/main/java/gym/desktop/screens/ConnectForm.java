@@ -9,6 +9,8 @@ import gym.desktop.MainFrame;
  */
 public class ConnectForm extends javax.swing.JPanel {
     private final MainFrame app;
+    /** true khi refresh() đang nạp lại danh sách đầu đọc: không coi là người dùng đổi đầu đọc. */
+    private boolean refreshing;
 
     public ConnectForm(MainFrame app) {
         this.app = app;
@@ -18,7 +20,23 @@ public class ConnectForm extends javax.swing.JPanel {
         if (app.virtualCards != null) {
             app.virtualCards.addListener(() -> javax.swing.SwingUtilities.invokeLater(this::refresh));
         }
+        cboReader.addActionListener(e -> readerChosen());
         refresh();
+    }
+
+    /** Mỗi lúc chỉ dùng một đầu đọc: chọn đầu đọc khác đầu đọc đa thẻ thì rút thẻ đang cắm ở Khay. */
+    private void readerChosen() {
+        String r = (String) cboReader.getSelectedItem();
+        if (refreshing || r == null) return;
+        app.activeReader = r;
+        if (!CardService.VIRTUAL_READER.equals(r) && app.virtualCards != null) app.virtualCards.eject();
+        javax.swing.SwingUtilities.invokeLater(this::reload);
+    }
+
+    /** Nạp lại màn này và Khay thẻ (Khay hiện thẻ theo đầu đọc đang chọn). */
+    private void reload() {
+        refresh();
+        app.dock.refresh();
     }
 
     /** This method is called from within the constructor to
@@ -130,7 +148,7 @@ public class ConnectForm extends javax.swing.JPanel {
     // </editor-fold>//GEN-END:initComponents
 
     private void formComponentShown(java.awt.event.ComponentEvent evt) {//GEN-FIRST:event_formComponentShown
-        refresh();
+        reload();
     }//GEN-LAST:event_formComponentShown
 
     private void btnAdminActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnAdminActionPerformed
@@ -144,7 +162,7 @@ public class ConnectForm extends javax.swing.JPanel {
     }//GEN-LAST:event_btnCheckInActionPerformed
 
     private void btnRefreshActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnRefreshActionPerformed
-        refresh();
+        reload();
     }//GEN-LAST:event_btnRefreshActionPerformed
 
     private void btnConnectActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnConnectActionPerformed
@@ -152,6 +170,7 @@ public class ConnectForm extends javax.swing.JPanel {
             String r = (String) cboReader.getSelectedItem();
             if (r == null) throw new Exception("Chưa có đầu đọc để kết nối");
             app.activeReader = r;
+            app.dock.refresh();   // JCIDE có thể vừa Run lại với thẻ khác
             app.card.connect(r);
             if (app.card.isInitialized()) {
                 if (app.reissue != null) {
@@ -172,6 +191,7 @@ public class ConnectForm extends javax.swing.JPanel {
 
     private void refresh() {
         String prev = app.activeReader;
+        refreshing = true;
         cboReader.removeAllItems();
         if (app.virtualCards != null) cboReader.addItem(CardService.VIRTUAL_READER);
         for (String r : CardService.readers()) cboReader.addItem(r);
@@ -181,10 +201,15 @@ public class ConnectForm extends javax.swing.JPanel {
         } else if (prev != null) {
             cboReader.setSelectedItem(prev);
         }
+        refreshing = false;
+        // Đầu đọc cũ đã mất (JCIDE dừng): theo đầu đọc đang hiện trong ô chọn
+        if (cboReader.getSelectedItem() != null) app.activeReader = (String) cboReader.getSelectedItem();
         String s;
         if (app.virtualCards != null && app.virtualCards.hasCard()) {
             s = "Đã cắm thẻ: " + app.virtualCards.inserted().label
                     + ". Bấm Kết nối để nhập PIN, hoặc Check-in để quẹt thẻ.";
+        } else if (cboReader.getSelectedItem() != null && !CardService.VIRTUAL_READER.equals(cboReader.getSelectedItem())) {
+            s = "Đang dùng đầu đọc " + cboReader.getSelectedItem() + ". Bấm Kết nối để đọc thẻ, hoặc Check-in để quẹt thẻ.";
         } else {
             s = cboReader.getItemCount() == 0
                     ? "Không thấy đầu đọc nào. Hãy bấm Run trong JCIDE (đã tick Enable PCSC Interface) rồi bấm Làm mới."
