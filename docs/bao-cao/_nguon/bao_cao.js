@@ -14,7 +14,7 @@ const MONO = 'Consolas';
 const TEXT_W = 9071; // A4 21 cm - lề trái 3 cm - lề phải 2 cm = 16 cm (DXA)
 
 // ------------------------------------------------------------------ tiện ích
-const run = (t) => (typeof t === 'string' ? new TextRun(t) : new TextRun(t));
+const run = (t) => (t instanceof TextRun ? t : new TextRun(t));   // phần tử đã là TextRun thì giữ nguyên, không bọc lại (bọc lại làm mất chữ)
 const b = (t) => ({ text: t, bold: true });
 const i = (t) => ({ text: t, italics: true });
 const c = (t) => ({ text: t, font: MONO, size: 22 });
@@ -187,7 +187,8 @@ const ch1 = [
   H3('1.1.2. Mục tiêu của đề tài'),
   P('Đề tài xây dựng một hệ thống thẻ hội viên dùng thẻ thông minh Java Card, đáp ứng yêu cầu chung của học phần và giải quyết các vấn đề trên:'),
   B('Xác thực chủ thẻ bằng mã PIN; PIN đổi được; nhập sai quá 3 lần thì thẻ tự khóa.'),
-  B('Lưu thông tin cá nhân và ảnh của hội viên trên thẻ ở dạng mã hóa AES, khóa AES sinh từ mã PIN; sửa được thông tin.'),
+  B('Lưu thông tin cá nhân và ảnh của hội viên trên thẻ ở dạng mã hóa AES, khóa bảo vệ khóa AES sinh từ mã PIN bằng hàm dẫn xuất khóa PBKDF2; sửa được thông tin.'),
+  B('Mỗi thẻ có mã thẻ (Card ID) có cấu trúc; PIN do quầy đặt phải được hội viên đổi trước khi dùng thẻ.'),
   B('Có ví tiền trên thẻ để nạp tiền và thanh toán gia hạn gói tập; mỗi giao dịch xác thực bằng PIN và được thẻ ký bằng RSA.'),
   B('Phát hiện thẻ giả: chỉ thẻ do phòng gym phát hành, giữ khóa riêng RSA, mới được chấp nhận.'),
   B('Phần mềm quầy giao tiếp với thẻ, có cơ sở dữ liệu, phân quyền Admin và hội viên, có check-in vào phòng tập, thống kê và nhật ký.'),
@@ -238,10 +239,10 @@ const ch1 = [
   P('Hệ thống có 44 chức năng chi tiết (Phụ lục A). Bảng dưới đây gộp chúng thành các nhóm chính kèm hình thức xác thực.'),
   ...table([600, 2600, 3900, 2400], [
     ['STT', 'Nhóm chức năng', 'Nội dung', 'Xác thực'],
-    ['1', 'Phát hành thẻ', 'Ghi thông tin, ảnh lên thẻ trắng; thẻ sinh khóa AES và cặp khóa RSA; CSDL lưu khóa công khai; mã hội viên tự sinh', 'Đăng nhập Admin + PIN Admin'],
+    ['1', 'Phát hành thẻ', 'Ghi thông tin, ảnh lên thẻ trắng; thẻ sinh khóa AES và cặp khóa RSA; CSDL lưu khóa công khai; mã hội viên và mã thẻ tự sinh', 'Đăng nhập Admin + PIN Admin'],
     ['2', 'Đăng nhập hội viên', 'Nhập PIN, kiểm tra thẻ thật, thẻ chưa bị vô hiệu, đối chiếu số dư', 'PIN hội viên + chữ ký RSA'],
     ['3', 'Thông tin cá nhân', 'Xem, sửa họ tên, ngày sinh, SĐT, ảnh (tự nén dưới 10 KB)', 'PIN hội viên'],
-    ['4', 'Quản lý PIN', 'Đổi PIN; mở khóa thẻ; đặt lại PIN khi quên; đổi PIN Admin trên thẻ', 'PIN cũ / PIN Admin'],
+    ['4', 'Quản lý PIN', 'Bắt buộc đổi PIN do quầy đặt; đổi PIN; mở khóa thẻ; đặt lại PIN khi quên; đổi PIN Admin trên thẻ', 'PIN cũ / PIN Admin'],
     ['5', 'Ví trên thẻ', 'Xem số dư; nạp tiền tại quầy; nạp tiền QR / VNPay (mô phỏng); lịch sử giao dịch', 'PIN + PIN Admin (nạp tại quầy) + chữ ký RSA'],
     ['6', 'Gói tập', 'Gia hạn gói bằng số dư; Admin thêm, sửa, ngừng bán gói', 'PIN hội viên / Admin'],
     ['7', 'Check-in, check-out', 'Quẹt thẻ không cần PIN; chống mượn thẻ; tự đóng lượt quên check-out', 'Chữ ký RSA của thẻ'],
@@ -251,6 +252,8 @@ const ch1 = [
   ], 'Các nhóm chức năng chính'),
   H3('1.2.4. Quy tắc nghiệp vụ'),
   B('PIN hội viên và PIN Admin gồm 4 đến 8 chữ số. Mỗi loại PIN được nhập sai tối đa 3 lần liên tiếp, quá số lần thì bị khóa trên thẻ.'),
+  B('Thẻ mới phát hành, thẻ cấp lại và thẻ vừa được Admin đặt lại PIN đều dùng PIN do quầy đặt. Chính thẻ ghi nhận điều này và từ chối thanh toán, sửa thông tin cho tới khi hội viên đổi sang PIN riêng; PIN mới phải khác PIN cũ.'),
+  B('Mã hội viên (HV001…) gắn với người, mã thẻ (GYM-ngày cấp-số thứ tự) gắn với tấm thẻ. Cấp lại thẻ thì có mã thẻ mới, mã hội viên giữ nguyên.'),
   B('Thẻ bị khóa PIN hội viên được Admin mở khóa (giữ nguyên PIN) hoặc đặt lại PIN mới (khi hội viên quên PIN) bằng PIN Admin. Nếu PIN Admin trên thẻ cũng bị khóa thì thẻ không gỡ được, Admin phải đổi thẻ mới.'),
   B('Mọi thẻ dùng chung một PIN Admin của phòng gym. Phần mềm kiểm tra PIN Admin với bản băm trong CSDL trước khi gửi xuống thẻ, nên nhập sai trên phần mềm không làm thẻ mất lượt thử.'),
   B('Tiền tính theo đơn vị nghìn đồng. Nạp tiền tại quầy cần Admin đăng nhập và PIN Admin; thanh toán chỉ cần PIN hội viên; không được thanh toán quá số dư.'),
@@ -270,11 +273,13 @@ const ch1 = [
     ['Sửa số dư hoặc thêm giao dịch trực tiếp trong CSDL', 'Số dư thật nằm trên thẻ; mỗi lần đăng nhập đối chiếu số dư và số giao dịch giữa thẻ và CSDL, lệch thì cảnh báo; giao dịch lưu kèm chữ ký để kiểm tra lại', 'MemberService'],
     ['Dùng thẻ đã báo mất', 'Khóa công khai của thẻ cũ lưu trong danh sách thẻ mất; thẻ bị từ chối kể cả khi đúng PIN', 'CSDL + MemberService'],
     ['Cho người khác mượn thẻ để vào phòng tập', 'Theo dõi trạng thái trong phòng: thẻ đang có người trong phòng thì không check-in thêm', 'Phần mềm'],
-    ['Lộ CSDL làm lộ mật khẩu Admin', 'Mật khẩu, PIN Admin, mã khôi phục băm PBKDF2-HMAC-SHA256, salt 16 byte, 100 000 vòng', 'Database'],
+    ['Lộ CSDL làm lộ mật khẩu Admin, PIN', 'Mật khẩu, PIN Admin, mã khôi phục và PIN của thẻ ảo băm PBKDF2-HMAC-SHA256, salt 16 byte, 100 000 vòng; không lưu PIN dạng rõ', 'Database'],
+    ['Nhân viên quầy biết PIN ban đầu của hội viên', 'Thẻ giữ cờ “PIN do quầy đặt”, chưa đổi PIN thì thẻ từ chối thanh toán và sửa thông tin (mã 6911)', 'Applet'],
+    ['Đoán PIN từ dữ liệu đọc trộm trong chip', 'Khóa sinh từ PIN bằng PBKDF2 có salt và lặp nhiều vòng, mỗi lần đoán tốn thời gian hơn; lớp bảo vệ chính vẫn là OwnerPIN khóa sau 3 lần sai', 'Applet'],
     ['Nhân viên bỏ máy quầy khi đang đăng nhập', 'Tự đăng xuất Admin sau 5 phút không thao tác', 'MainFrame'],
   ], 'Mối đe dọa và biện pháp'),
   H3('1.2.6. Yêu cầu phi chức năng'),
-  B([b('Bảo mật: '), 'PIN, PIN Admin, khóa AES và khóa riêng RSA của thẻ không bao giờ rời khỏi thẻ; CSDL không lưu PIN và khóa AES.']),
+  B([b('Bảo mật: '), 'PIN, PIN Admin, khóa AES và khóa riêng RSA của thẻ không bao giờ rời khỏi thẻ; CSDL không lưu PIN dạng rõ và khóa AES.']),
   B([b('Toàn vẹn: '), 'thay đổi dữ liệu trên thẻ (số dư, PIN, thông tin) thực hiện trong một giao dịch Java Card, rút thẻ giữa chừng không làm hỏng dữ liệu.']),
   B([b('Giới hạn phần cứng: '), 'thông tin tối đa 200 byte, ảnh tối đa 10 KB, mỗi lệnh APDU tối đa 255 byte dữ liệu.']),
   B([b('Dễ dùng: '), 'giao diện tiếng Việt, báo lỗi rõ ràng theo từng mã SW, kiểm tra dữ liệu nhập trước khi gửi xuống thẻ.']),
@@ -285,7 +290,7 @@ const ch1 = [
   ...image('so-do/h1-3_kien-truc.png', 'Kiến trúc tổng thể của hệ thống'),
   ...table([2300, 4700, 2000], [
     ['Thành phần', 'Vai trò', 'Công nghệ'],
-    ['GymApplet', 'Applet trên thẻ: PIN, mã hóa dữ liệu, ví, khóa RSA, 16 lệnh APDU', 'Java Card 2.2.2, JCIDE'],
+    ['GymApplet', 'Applet trên thẻ: PIN, mã hóa dữ liệu, ví, khóa RSA, 17 lệnh APDU', 'Java Card 2.2.2, JCIDE'],
     ['Giao diện', 'Cửa sổ chính và 17 màn hình nghiệp vụ', 'Java Swing, FlatLaf, NetBeans'],
     ['MemberService, WalletService', 'Lớp nghiệp vụ: phát hành thẻ, đăng nhập, nạp, thanh toán, check-in; tạo nonce, kiểm tra chữ ký, ghi CSDL', 'Java 17'],
     ['CardService', 'Dựng và gửi lệnh APDU, dịch mã SW sang thông báo tiếng Việt', 'javax.smartcardio'],
@@ -301,6 +306,8 @@ const ch1 = [
   ...table([2600, 1700, 4700], [
     ['Trường', 'Kích thước', 'Ghi chú'],
     ['state', '1 byte', '00 thẻ trắng, 01 đã khởi tạo, 02 PIN bị khóa'],
+    ['cardId', '≤ 20 byte', 'Mã thẻ dạng GYM-20261216-000001, ghi một lần lúc INIT, đọc không cần PIN'],
+    ['mustChangePin', '1 byte', 'Bật khi PIN do quầy đặt (INIT, RESET_PIN), tắt khi hội viên đổi PIN'],
     ['userPin, adminPin', 'OwnerPIN', '4–8 chữ số, 3 lần thử; Java Card tự đếm và khóa'],
     ['userSalt, adminSalt', '16 + 16 byte', 'Salt ngẫu nhiên để sinh khóa từ PIN, đổi mỗi lần đổi PIN'],
     ['userWrappedK, adminWrappedK', '16 + 16 byte', 'Khóa K đã bọc theo PIN hội viên và theo PIN Admin'],
@@ -314,11 +321,12 @@ const ch1 = [
   H3('1.4.2. Thiết kế khóa và mã hóa'),
   P('Yêu cầu của học phần là “khóa AES sinh ra từ mã PIN”. Nếu dùng trực tiếp khóa sinh từ PIN để mã hóa dữ liệu thì mỗi lần đổi PIN phải giải mã và mã hóa lại toàn bộ thông tin, ảnh và số dư, đồng thời Admin không thể đặt lại PIN khi hội viên quên. Vì vậy nhóm dùng thiết kế hai lớp khóa (Hình 1.3):'),
   N([b('Khóa chính K: '), 'khóa AES-128 sinh ngẫu nhiên trên thẻ lúc phát hành. K dùng để mã hóa toàn bộ dữ liệu của hội viên.'], 'k1'),
-  N([b('Khóa sinh từ PIN (KEK): '), 'KEK = 16 byte đầu của SHA-256(salt ‖ PIN), salt 16 byte ngẫu nhiên. Có hai KEK riêng: một từ PIN hội viên, một từ PIN Admin.'], 'k1'),
+  N([b('Khóa sinh từ PIN (KEK): '), 'KEK = 16 byte đầu của PBKDF2-HMAC-SHA256(PIN, salt, 100 vòng) theo RFC 8018, salt 16 byte ngẫu nhiên. Có hai KEK riêng: một từ PIN hội viên, một từ PIN Admin.'], 'k1'),
   N([b('Bọc khóa: '), 'K được mã hóa (bọc) bằng từng KEK theo AES-128 ECB (đúng một khối 16 byte) và lưu hai bản đã bọc. Thẻ không lưu K ở dạng rõ.'], 'k1'),
-  N([b('Mở khóa: '), 'khi hội viên nhập đúng PIN, thẻ tính lại KEK, mở bọc K và giữ K trong RAM tạm (loại CLEAR_ON_DESELECT). Rút thẻ hoặc chọn applet khác thì K tự mất.'], 'k1'),
+  N([b('Mở khóa: '), 'khi hội viên nhập đúng PIN, thẻ tính lại KEK, mở bọc K, xóa KEK ngay và giữ K trong RAM tạm (loại CLEAR_ON_DESELECT). Rút thẻ hoặc chọn applet khác thì K tự mất.'], 'k1'),
   ...image('so-do/h1-4_boc-khoa.png', 'Thiết kế khóa trên thẻ: khóa K bọc theo PIN hội viên và PIN Admin'),
   P('Thiết kế này đem lại các tính chất sau: đổi PIN chỉ cần bọc lại K theo PIN mới với salt mới, dữ liệu giữ nguyên; Admin đặt lại PIN khi hội viên quên bằng cách mở K bằng PIN Admin rồi bọc lại theo PIN mới; người đọc trộm EEPROM chỉ thấy bản mã và K đã bọc, muốn có K phải đoán PIN trên chính thẻ, mà thẻ chỉ cho thử 3 lần.'),
+  P('Về hàm dẫn xuất khóa: PIN chỉ có 4–8 chữ số, nếu băm một lần thì ai lấy được salt và K đã bọc có thể thử hết các PIN rất nhanh. PBKDF2 lặp HMAC-SHA256 nhiều vòng nên mỗi lần thử chậm đi bấy nhiêu lần, salt làm hai thẻ cùng PIN vẫn có KEK khác nhau. Java Card 2.2.2 chỉ có sẵn SHA-256, không có HMAC hay PBKDF2, nên applet tự cài đặt HMAC theo công thức H((PIN ⊕ 5C…) ‖ H((PIN ⊕ 36…) ‖ m)) trên vùng RAM tạm sẵn có. Số vòng chọn 100 vì thẻ yếu hơn máy tính nhiều; phía máy tính dùng 100 000 vòng cho mật khẩu và PIN Admin. Argon2 hay scrypt cần nhiều bộ nhớ nên không dùng được trên thẻ.'),
   P('Thông tin hội viên được mã hóa bằng AES-128 CBC với IV ngẫu nhiên tạo mới mỗi lần ghi. Ảnh dài nên được chia thành các đoạn 240 byte (đúng 15 khối AES), mỗi đoạn mã hóa CBC riêng với IV bằng IV gốc của ảnh XOR số thứ tự đoạn; nhờ vậy đọc, ghi từng đoạn độc lập trong giới hạn một lệnh APDU. Ví là một khối 16 byte mã hóa bằng K.'),
   H3('1.4.3. Vòng đời trạng thái thẻ'),
   P('Một thẻ hội viên đi qua các trạng thái trong Hình 1.4. Bốn trạng thái Thẻ trắng, Hoạt động, Đã nhập PIN và Bị khóa PIN do applet tự quản lý; ba trạng thái Đã báo mất, Thẻ hỏng và Vô hiệu vĩnh viễn được quản lý ở CSDL thông qua khóa công khai của thẻ.'),
@@ -328,23 +336,24 @@ const ch1 = [
   B([b('Hoạt động → Bị khóa PIN: '), 'sai PIN 3 lần. Admin mở khóa hoặc đặt lại PIN bằng PIN Admin để quay về Hoạt động.']),
   B([b('Báo mất, Thẻ hỏng → Vô hiệu vĩnh viễn: '), 'Admin cấp thẻ mới cùng mã hội viên; khóa công khai của thẻ cũ nằm trong bảng lost_cards nên thẻ cũ bị từ chối mãi mãi.']),
   H3('1.4.4. Bộ lệnh APDU'),
-  P([run('Applet có AID '), c('47594D4341524401'), run(' (chuỗi “GYMCARD” cộng một byte), dùng CLA = '), c('B0'), run('. Các lệnh đánh dấu “Cần PIN” phải gọi VERIFY_PIN thành công trước, nếu không thẻ trả 6982. Bảng dưới đây là bộ 16 lệnh của applet.')]),
+  P([run('Applet có AID '), c('47594D4341524401'), run(' (chuỗi “GYMCARD” cộng một byte), dùng CLA = '), c('B0'), run('. Các lệnh đánh dấu “Cần PIN” phải gọi VERIFY_PIN thành công trước, nếu không thẻ trả 6982. Bảng dưới đây là bộ 17 lệnh của applet. Thao tác thanh toán và sửa thông tin còn đòi hội viên đã đổi PIN do quầy đặt (ghi “PIN đã đổi”).')]),
   ...table([800, 2100, 4100, 2000], [
     ['INS', 'Tên lệnh', 'Dữ liệu gửi → thẻ trả về', 'Điều kiện'],
-    ['01', 'GET_STATUS', '– → [trạng thái][số lần thử PIN còn lại]', 'Không'],
-    ['10', 'INIT', '[độ dài][PIN][độ dài][PIN Admin][thông tin] → –', 'Chỉ 1 lần'],
+    ['01', 'GET_STATUS', '– → [trạng thái][số lần thử PIN còn lại][phải đổi PIN]', 'Không'],
+    ['02', 'GET_CARD_ID', '– → [mã thẻ]', 'Không'],
+    ['10', 'INIT', '[độ dài][PIN][độ dài][PIN Admin][độ dài][mã thẻ][thông tin] → –', 'Chỉ 1 lần'],
     ['20', 'VERIFY_PIN', '[PIN] → –; sai trả 63Cx, khóa trả 6983', '–'],
-    ['21', 'CHANGE_PIN', '[độ dài][PIN cũ][PIN mới] → –', 'Tự kiểm tra PIN cũ'],
+    ['21', 'CHANGE_PIN', '[độ dài][PIN cũ][PIN mới khác PIN cũ] → –', 'Tự kiểm tra PIN cũ'],
     ['22', 'UNBLOCK', '[PIN Admin] → –', 'PIN Admin'],
     ['23', 'RESET_PIN', '[độ dài][PIN Admin][PIN mới] → –', 'PIN Admin'],
     ['24', 'CHANGE_ADMIN_PIN', '[độ dài][PIN Admin cũ][PIN Admin mới] → –', 'PIN Admin cũ'],
     ['30', 'GET_INFO', '– → [thông tin]', 'Cần PIN'],
-    ['31', 'UPDATE_INFO', '[thông tin] → –', 'Cần PIN'],
+    ['31', 'UPDATE_INFO', '[thông tin] → –', 'PIN đã đổi'],
     ['32', 'GET_PHOTO', 'P1P2 = offset → tối đa 240 byte ảnh', 'Cần PIN'],
     ['33', 'SET_PHOTO', 'P1P2 = offset, [đoạn ảnh ≤ 240 byte] → –', 'Cần PIN'],
     ['40', 'GET_BALANCE', '– → [số dư 4][số giao dịch 4]', 'Cần PIN'],
     ['41', 'TOPUP', '[độ dài][PIN Admin][số tiền 4][nonce 16] → [số dư 4][số GD 4][chữ ký 128]', 'Cần PIN + PIN Admin'],
-    ['42', 'PAY', '[số tiền 4][nonce 16] → [số dư 4][số GD 4][chữ ký 128]', 'Cần PIN'],
+    ['42', 'PAY', '[số tiền 4][nonce 16] → [số dư 4][số GD 4][chữ ký 128]', 'PIN đã đổi'],
     ['50', 'GET_PUBKEY', 'P1 = 00 modulus, 01 exponent → khóa công khai', 'Không'],
     ['51', 'AUTH', '[nonce 16] → [chữ ký 128]', 'Không'],
   ], 'Bộ lệnh APDU của applet (CLA = B0)', { mono: true, monoCol: 0 }),
@@ -357,8 +366,9 @@ const ch1 = [
     ['6982', 'Chưa nhập PIN'],
     ['6985', 'Sai điều kiện: thẻ chưa khởi tạo, hoặc gọi INIT lần hai'],
     ['6910', 'Không đủ số dư để thanh toán'],
+    ['6911', 'Thẻ đang dùng PIN do quầy đặt, hội viên phải đổi PIN trước'],
     ['6700', 'Sai độ dài dữ liệu (ví dụ gửi TOPUP không kèm PIN Admin)'],
-    ['6A80', 'Dữ liệu sai: PIN không phải 4–8 chữ số, số tiền bằng 0, số dư vượt giới hạn, offset ảnh sai'],
+    ['6A80', 'Dữ liệu sai: PIN không phải 4–8 chữ số, PIN mới trùng PIN cũ, số tiền bằng 0, số dư vượt giới hạn, offset ảnh sai'],
     ['6D00 / 6E00', 'Lệnh không tồn tại / sai CLA'],
   ], 'Các mã trạng thái SW', { mono: true, monoCol: 0 }),
 
@@ -366,10 +376,11 @@ const ch1 = [
   H3('1.5.1. Phát hành thẻ'),
   P('Phát hành thẻ chỉ làm được khi Admin đã đăng nhập phần mềm. Luồng thực hiện:'),
   ...(() => { const r = newList(); return [
-    N('Admin cắm thẻ trắng (GET_STATUS trả 00), nhập thông tin hội viên, chọn ảnh, nhập PIN ban đầu cho hội viên và PIN Admin chung.', r),
-    N('Phần mềm kiểm tra PIN Admin với bản băm trong CSDL, tự sinh mã hội viên (HV001, HV002…), rồi gửi lệnh INIT.', r),
-    N('Thẻ sinh khóa K, salt, bọc K theo PIN và PIN Admin, mã hóa thông tin, sinh cặp khóa RSA-1024, chuyển sang trạng thái 01. Mọi thao tác ghi nằm trong một giao dịch Java Card.', r),
-    N('Phần mềm đăng nhập bằng PIN vừa đặt, ghi ảnh từng đoạn bằng SET_PHOTO, đọc khóa công khai bằng GET_PUBKEY và lưu hội viên cùng khóa công khai vào CSDL.', r),
+    N('Admin cắm thẻ trắng (GET_STATUS trả 00), nhập thông tin hội viên, chọn ảnh và nhập PIN Admin chung. Thẻ mới dùng PIN mặc định 1111.', r),
+    N('Phần mềm kiểm tra PIN Admin với bản băm trong CSDL, tự sinh mã hội viên (HV001, HV002…) và mã thẻ (GYM-ngày cấp-số thứ tự), rồi gửi lệnh INIT.', r),
+    N('Thẻ lưu mã thẻ, sinh khóa K, salt, bọc K theo PIN và PIN Admin, mã hóa thông tin, bật cờ phải đổi PIN, sinh cặp khóa RSA-1024, chuyển sang trạng thái 01.', r),
+    N('Phần mềm đăng nhập bằng PIN mặc định, ghi ảnh từng đoạn bằng SET_PHOTO, đọc khóa công khai bằng GET_PUBKEY và lưu hội viên, mã thẻ cùng khóa công khai vào CSDL.', r),
+    N('Phần mềm chuyển ngay sang màn Đổi PIN lần đầu: hội viên đặt PIN riêng tại quầy, nhân viên không biết PIN này. Chưa đổi thì thẻ từ chối thanh toán và sửa thông tin.', r),
   ]; })(),
   P('Khóa công khai lưu ở CSDL lúc phát hành là “dấu vân tay” của thẻ: từ đây phần mềm chỉ tin những chữ ký kiểm tra được bằng khóa này.'),
   H3('1.5.2. Đăng nhập và phát hiện thẻ giả'),
@@ -391,13 +402,13 @@ const ch1 = [
   ], 'Nội dung thẻ ký cho mỗi giao dịch (RSA PKCS#1 v1.5, SHA-1)'),
   P('WalletService chỉ ghi giao dịch vào CSDL khi đồng thời thỏa ba điều kiện: số tiền và nonce trong nội dung ký khớp đúng yêu cầu vừa gửi; chữ ký kiểm tra đúng bằng khóa công khai của thẻ; số thứ tự giao dịch lớn hơn số đã ghi. Không thỏa thì không ghi giao dịch và ghi cảnh báo vào nhật ký. Giao dịch được lưu kèm nonce và chữ ký để có thể kiểm tra lại về sau.'),
   H3('1.5.4. Đổi PIN, mở khóa và đặt lại PIN'),
-  B([b('Đổi PIN (CHANGE_PIN): '), 'thẻ kiểm tra PIN cũ, mở K, sinh salt mới, bọc lại K theo PIN mới. Dữ liệu đã mã hóa giữ nguyên.']),
+  B([b('Đổi PIN (CHANGE_PIN): '), 'thẻ kiểm tra PIN cũ, mở K, sinh salt mới, bọc lại K theo PIN mới và tắt cờ phải đổi PIN, tất cả trong một giao dịch Java Card. PIN mới trùng PIN cũ bị từ chối. Dữ liệu đã mã hóa giữ nguyên.']),
   B([b('Mở khóa (UNBLOCK): '), 'Admin nhập PIN Admin, thẻ đặt lại bộ đếm về 3 lần thử, PIN hội viên giữ nguyên.']),
-  B([b('Đặt lại PIN (RESET_PIN): '), 'hội viên quên PIN. Thẻ mở K bằng KEK của PIN Admin rồi bọc lại theo PIN mới; thông tin, ảnh, số dư vẫn còn.']),
+  B([b('Đặt lại PIN (RESET_PIN): '), 'hội viên quên PIN. Thẻ mở K bằng KEK của PIN Admin rồi bọc lại theo PIN mới; thông tin, ảnh, số dư vẫn còn. Vì nhân viên biết PIN này, thẻ bật lại cờ phải đổi PIN.']),
   B([b('Đổi PIN Admin (CHANGE_ADMIN_PIN): '), 'khi phòng gym đổi PIN Admin chung, CSDL lưu một phiên bản băm mới; thẻ nào còn PIN Admin cũ sẽ được phần mềm hỏi PIN cũ và cập nhật trong lần Admin thao tác tiếp theo.']),
   H3('1.5.5. Báo mất, đổi thẻ và cấp lại thẻ'),
   P('Khi hội viên báo mất thẻ, Admin chọn hội viên ở Danh sách và bấm Báo mất: khóa công khai hiện tại của thẻ được chép vào bảng lost_cards, trạng thái hội viên chuyển thành Đã báo mất. Đổi thẻ hỏng (hoặc thẻ bị khóa cả PIN Admin) làm tương tự với trạng thái Thẻ hỏng. Từ đó mọi lần đăng nhập, check-in bằng thẻ cũ đều bị từ chối vì khóa công khai của nó nằm trong danh sách thẻ mất.'),
-  P('Cấp lại thẻ dùng một thẻ trắng mới: phần mềm phát hành thẻ với thông tin cũ, thay khóa công khai trong CSDL, tăng số thứ tự thẻ (the_so) rồi nạp lại số dư theo CSDL bằng một giao dịch TOPUP có chữ ký như mọi giao dịch khác. Gói tập và hạn gói được giữ nguyên.'),
+  P('Cấp lại thẻ dùng một thẻ trắng mới: phần mềm phát hành thẻ với thông tin cũ, thay khóa công khai trong CSDL, tăng số thứ tự thẻ (the_so) cấp mã thẻ mới, rồi nạp lại số dư theo CSDL bằng một giao dịch TOPUP có chữ ký như mọi giao dịch khác (TOPUP được phép khi thẻ chưa đổi PIN vì đã có PIN Admin). Gói tập và hạn gói được giữ nguyên.'),
   H3('1.5.6. Check-in không cần PIN'),
   P('Ở quầy check-in, hội viên chỉ quẹt thẻ, không nhập PIN để không làm chậm luồng người vào. Phần mềm đọc khóa công khai của thẻ, tìm hội viên tương ứng trong CSDL, kiểm tra thẻ thật bằng lệnh AUTH, kiểm tra thẻ chưa bị vô hiệu và gói tập còn hạn. Trạng thái trong phòng được lưu ở bảng checkins: đang ở ngoài thì quẹt là vào, đang ở trong thì quẹt là ra, quên check-out quá 6 giờ thì lượt tập tự đóng.'),
   H3('1.5.7. Nhật ký và cảnh báo'),
@@ -424,17 +435,17 @@ const ch1 = [
   ...image('so-do/h1-9_erd.png', 'Sơ đồ quan hệ thực thể của CSDL', 540),
   ...table([1900, 7100], [
     ['Bảng', 'Nội dung chính'],
-    ['members', 'Hội viên: mã HV (khóa chính), họ tên, ngày sinh, SĐT, gói, hạn gói, public_key (khóa công khai RSA của thẻ đang dùng), the_so (thẻ thứ mấy), trang_thai, pin_admin_ver'],
+    ['members', 'Hội viên: mã HV (khóa chính), họ tên, ngày sinh, SĐT, gói, hạn gói, public_key (khóa công khai RSA của thẻ đang dùng), ma_the (mã thẻ đang dùng), the_so (thẻ thứ mấy), trang_thai, pin_admin_ver'],
     ['transactions', 'Giao dịch đã kiểm tra: loại, số tiền, số dư sau, số thứ tự giao dịch, nonce, chữ ký, hợp lệ, thời gian, thẻ số'],
-    ['lost_cards', 'Thẻ đã vô hiệu: mã HV, thẻ số, khóa công khai, lý do (báo mất / hỏng), thời gian'],
+    ['lost_cards', 'Thẻ đã vô hiệu: mã HV, thẻ số, mã thẻ, khóa công khai, lý do (báo mất / hỏng), thời gian'],
     ['checkins', 'Lượt tập: mã HV, thẻ số, giờ vào, giờ ra'],
     ['packages', 'Gói tập: tên, số tháng, giá, đang bán'],
     ['admins', 'Tài khoản Admin: tên, salt, hash PBKDF2, số vòng, salt và hash của mã khôi phục'],
     ['admin_pins', 'PIN Admin chung theo phiên bản: salt, hash PBKDF2, số vòng'],
     ['logs', 'Nhật ký: thời gian, Admin, mã HV, hành động, chi tiết, cờ cảnh báo'],
-    ['virtual_cards', 'Trạng thái thẻ ảo của khay đa thẻ (chỉ dùng ở chế độ demo)'],
+    ['virtual_cards', 'Trạng thái thẻ ảo của khay đa thẻ (chỉ dùng ở chế độ demo): mã thẻ, cờ phải đổi PIN, bản băm PBKDF2 của PIN và PIN Admin'],
   ], 'Mô tả các bảng'),
-  P('CSDL không lưu PIN hội viên và khóa AES của thẻ thật. Mật khẩu Admin, PIN Admin chung và mã khôi phục chỉ lưu dạng băm PBKDF2-HMAC-SHA256 với salt riêng. Số dư trong CSDL chỉ là bản ghi để đối chiếu; số dư có giá trị là số dư trên thẻ. Bảng virtual_cards là ngoại lệ phục vụ mô phỏng: nó lưu PIN và khóa riêng của thẻ ảo ở dạng rõ, điều này được nêu ở phần hạn chế.'),
+  P('CSDL không lưu PIN hội viên và khóa AES của thẻ thật. Mật khẩu Admin, PIN Admin chung và mã khôi phục chỉ lưu dạng băm PBKDF2-HMAC-SHA256 với salt riêng. Số dư trong CSDL chỉ là bản ghi để đối chiếu; số dư có giá trị là số dư trên thẻ. Bảng virtual_cards phục vụ mô phỏng cũng chỉ lưu PIN dạng băm (salt riêng cho từng PIN); CSDL tạo từ bản cũ được tự băm lại và xóa hẳn hai cột PIN dạng rõ khi mở. Thông tin và khóa riêng RSA của thẻ ảo vẫn ở dạng rõ, điều này được nêu ở phần hạn chế.'),
 
   H2('1.7. Thiết kế giao diện'),
   P('Phần mềm có một cửa sổ chính, các màn hình chuyển qua lại bằng CardLayout. Hình 1.8 là sơ đồ điều hướng. Màn Kết nối thẻ là điểm bắt đầu: phần mềm đọc trạng thái thẻ, thẻ trắng thì đưa sang Khởi tạo thẻ (cần Admin), thẻ đã phát hành thì sang Nhập mã PIN. Nhóm màn quản trị chỉ mở được sau khi Admin đăng nhập bằng mật khẩu.'),
@@ -444,9 +455,9 @@ const ch1 = [
     ['Màn hình', 'Chức năng', 'Lệnh APDU', 'Quyền'],
     ['Kết nối thẻ', 'Chọn đầu đọc, nhận biết trạng thái thẻ, vào Check-in, Quản trị', 'SELECT, GET_STATUS', '–'],
     ['Nhập mã PIN', 'Đăng nhập, kiểm tra thẻ thật, đối chiếu số dư', 'VERIFY_PIN, GET_INFO, AUTH, GET_BALANCE', 'Hội viên'],
-    ['Khởi tạo thẻ', 'Phát hành thẻ mới, cấp lại thẻ', 'INIT, SET_PHOTO, GET_PUBKEY, TOPUP', 'Admin'],
-    ['Thông tin hội viên', 'Xem, sửa thông tin và ảnh', 'GET_INFO, UPDATE_INFO, GET_PHOTO, SET_PHOTO', 'Hội viên'],
-    ['Đổi mã PIN', 'Đổi PIN hội viên', 'CHANGE_PIN', 'Hội viên'],
+    ['Khởi tạo thẻ', 'Phát hành thẻ mới, cấp lại thẻ, sinh mã thẻ', 'INIT, SET_PHOTO, GET_PUBKEY, TOPUP', 'Admin'],
+    ['Thông tin hội viên', 'Xem mã thẻ, sửa thông tin và ảnh', 'GET_INFO, GET_CARD_ID, UPDATE_INFO, GET_PHOTO, SET_PHOTO', 'Hội viên'],
+    ['Đổi mã PIN', 'Đổi PIN hội viên; bắt buộc khi thẻ đang dùng PIN do quầy đặt', 'GET_STATUS, CHANGE_PIN', 'Hội viên'],
     ['Mở khóa thẻ', 'Mở khóa, đặt lại PIN khi quên', 'UNBLOCK, RESET_PIN', 'PIN Admin'],
     ['Nạp tiền', 'Nạp tiền mặt tại quầy, nạp QR / VNPay (mô phỏng)', 'TOPUP', 'Admin / Hội viên'],
     ['Gia hạn gói', 'Chọn gói, trừ tiền, cộng hạn gói', 'PAY, UPDATE_INFO', 'Hội viên'],
@@ -479,7 +490,7 @@ const ch2 = (() => { startChapter(2); return [
   P('Mã nguồn tổ chức thành ba phần chính:'),
   ...code(`
 gym-card/
-├── applet/src/gym/GymApplet.java      applet Java Card (16 lệnh APDU)
+├── applet/src/gym/GymApplet.java      applet Java Card (17 lệnh APDU)
 ├── desktop/src/main/java/gym/desktop/
 │   ├── MainFrame.java                 cửa sổ chính, điều hướng, tự đăng xuất
 │   ├── CardService.java               dựng và gửi APDU, dịch mã SW
@@ -495,15 +506,42 @@ gym-card/
 
   H2('2.2. Cài đặt applet'),
   H3('2.2.1. Sinh khóa từ PIN và bọc khóa'),
-  P('Đoạn mã dưới đây cài đặt thiết kế khóa ở mục 1.4.2. Hàm deriveKek tính SHA-256(salt ‖ PIN) vào vùng RAM tạm, lấy 16 byte đầu làm khóa AES, rồi xóa ngay kết quả băm. Khóa kek là khóa loại TYPE_AES_TRANSIENT_DESELECT nên nằm trong RAM và tự xóa khi rút thẻ.'),
+  P('Đoạn mã dưới đây cài đặt thiết kế khóa ở mục 1.4.2. Hàm hashPad tính một nửa của HMAC, hàm hmac ghép hai nửa, hàm deriveKek lặp HMAC KDF_ITER vòng và XOR dồn các kết quả theo đúng định nghĩa PBKDF2 (RFC 8018), lấy 16 byte đầu làm khóa AES, rồi xóa vùng RAM tạm. Các vùng T_PAD, T_MSG, T_U mượn lại vùng bản rõ của mảng tạm nên không tốn thêm RAM. Kết quả đã được đối chiếu với PBKDF2WithHmacSHA256 của Java.'),
+  P('Khóa kek là khóa loại TYPE_AES_TRANSIENT_DESELECT nên nằm trong RAM và tự xóa khi rút thẻ.'),
   ...code(`
-/** kek = 16 byte dau cua SHA-256(salt || PIN). */
-private void deriveKek(byte[] salt, short saltOff, byte[] pin, short off, short len) {
+/** tmp[outOff] = SHA-256((pin xor pad) || msg): mot nua cua HMAC. */
+private void hashPad(byte pad, byte[] pin, short off, short len, short msgOff, short msgLen, short outOff) {
+    Util.arrayFillNonAtomic(tmp, T_PAD, (short) 64, pad);
+    for (short i = 0; i < len; i++) {
+        tmp[(short) (T_PAD + i)] ^= pin[(short) (off + i)];
+    }
     sha256.reset();
-    sha256.update(salt, saltOff, (short) 16);
-    sha256.doFinal(pin, off, len, tmp, T_HASH);
+    sha256.update(tmp, T_PAD, (short) 64);
+    sha256.doFinal(tmp, msgOff, msgLen, tmp, outOff);
+}
+
+/** tmp[T_U] = HMAC-SHA256(pin, msg) = H(pin xor 5C.. || H(pin xor 36.. || msg)). */
+private void hmac(byte[] pin, short off, short len, short msgOff, short msgLen) {
+    hashPad((byte) 0x36, pin, off, len, msgOff, msgLen, T_U);
+    hashPad((byte) 0x5C, pin, off, len, T_U, (short) 32, T_U);
+}
+
+/** kek = 16 byte dau cua PBKDF2-HMAC-SHA256(PIN, salt, KDF_ITER). */
+private void deriveKek(byte[] salt, short saltOff, byte[] pin, short off, short len) {
+    Util.arrayCopyNonAtomic(salt, saltOff, tmp, T_MSG, (short) 16);
+    Util.setShort(tmp, (short) (T_MSG + 16), (short) 0);
+    Util.setShort(tmp, (short) (T_MSG + 18), (short) 1);    // salt || 00000001
+    hmac(pin, off, len, T_MSG, (short) 20);                  // U1
+    Util.arrayCopyNonAtomic(tmp, T_U, tmp, T_HASH, (short) 32);
+    for (short n = 1; n < KDF_ITER; n++) {
+        hmac(pin, off, len, T_U, (short) 32);                // Ui = HMAC(PIN, Ui-1)
+        for (short i = 0; i < 32; i++) {
+            tmp[(short) (T_HASH + i)] ^= tmp[(short) (T_U + i)];
+        }
+    }
     kek.setKey(tmp, T_HASH);
     Util.arrayFillNonAtomic(tmp, T_HASH, (short) 32, (byte) 0);
+    Util.arrayFillNonAtomic(tmp, T_PAD, KDF_TMP, (byte) 0);
 }
 
 /** Mo boc K tu src bang kek, nap vao masterKey. */
@@ -513,7 +551,7 @@ private void unwrapKey(byte[] src) {
     masterKey.setKey(tmp, T_KEY);
     Util.arrayFillNonAtomic(tmp, T_KEY, (short) 16, (byte) 0);
 }`, 'Sinh khóa từ PIN và mở bọc khóa K (GymApplet.java)'),
-  P('Lệnh VERIFY_PIN chỉ gồm ba bước: OwnerPIN kiểm tra PIN (sai thì tự giảm số lần thử và trả 63Cx), tính KEK, mở bọc K. Không có nhánh nào đưa K hay PIN ra ngoài thẻ.'),
+  P('Lệnh VERIFY_PIN chỉ gồm bốn bước: OwnerPIN kiểm tra PIN (sai thì tự giảm số lần thử và trả 63Cx), tính KEK, mở bọc K, xóa KEK. Không có nhánh nào đưa K hay PIN ra ngoài thẻ.'),
   ...code(`
 private void verifyPin(APDU apdu) {
     requireInitialized();
@@ -522,8 +560,9 @@ private void verifyPin(APDU apdu) {
     checkPin(userPin, buf, ISO7816.OFFSET_CDATA, len);    // sai -> 63Cx, khoa -> 6983
     deriveKek(userSalt, (short) 0, buf, ISO7816.OFFSET_CDATA, len);
     unwrapKey(userWrappedK);                              // K vao RAM
+    kek.clearKey();
 }`, 'Lệnh VERIFY_PIN'),
-  P('Khi đổi PIN, hàm setUserPin sinh salt mới, bọc lại K theo PIN mới, rồi ghi PIN, salt và K đã bọc trong cùng một giao dịch Java Card (beginTransaction … commitTransaction). Nếu rút thẻ giữa chừng, thẻ tự quay về trạng thái trước đó, không có tình huống PIN đã đổi mà K vẫn bọc theo PIN cũ.'),
+  P('Khi đổi PIN, hàm setUserPin sinh salt mới, bọc lại K theo PIN mới, rồi ghi PIN, salt, K đã bọc và cờ phải đổi PIN trong cùng một giao dịch Java Card (beginTransaction … commitTransaction). Nếu rút thẻ giữa chừng, thẻ tự quay về trạng thái trước đó, không có tình huống PIN đã đổi mà K vẫn bọc theo PIN cũ.'),
   H3('2.2.2. Mã hóa thông tin và ảnh'),
   P('Thông tin hội viên được đệm 0 cho đủ bội số 16 byte, mã hóa AES-CBC bằng K với IV ngẫu nhiên mới, rồi ghi bản mã, IV và độ dài trong một giao dịch Java Card. Ghi hai lần cùng một nội dung cho ra hai bản mã khác nhau, người đọc EEPROM không suy ra được thông tin có thay đổi hay không.'),
   ...code(`
@@ -620,21 +659,21 @@ db.addTransaction(maHV, type, amount, r.balance(), r.txCount(), note, nonce, r.s
   ...image('man-hinh/18_taoadmin.png', 'Tạo tài khoản Admin đầu tiên và PIN Admin chung', 520),
   ...image('man-hinh/01_ketnoi.png', 'Màn Kết nối thẻ: chọn đầu đọc, nhận biết thẻ trắng hay thẻ đã phát hành', 520),
   ...image('man-hinh/00_admin.png', 'Đăng nhập Admin trước khi dùng chức năng quản trị', 520),
-  ...image('man-hinh/02_khoitao.png', 'Khởi tạo thẻ: nhập thông tin, ảnh, PIN hội viên và PIN Admin', 520),
+  ...image('man-hinh/02_khoitao.png', 'Khởi tạo thẻ: nhập thông tin, ảnh và PIN Admin; thẻ mới dùng PIN do quầy đặt', 520),
   ...image('man-hinh/03_pin.png', 'Nhập mã PIN: sai PIN thẻ báo số lần thử còn lại', 520),
   H3('2.4.2. Chức năng của hội viên'),
   P('Sau khi đăng nhập, màn Thông tin hội viên hiển thị dữ liệu vừa giải mã từ thẻ: ảnh, họ tên, gói tập, hạn gói và số dư. Từ đây hội viên sửa thông tin, đổi PIN, nạp tiền, gia hạn gói và xem lịch sử giao dịch.'),
-  ...image('man-hinh/04_thongtin.png', 'Thông tin hội viên đọc từ thẻ sau khi giải mã', 520),
+  ...image('man-hinh/04_thongtin.png', 'Thông tin hội viên đọc từ thẻ sau khi giải mã, kèm mã thẻ', 520),
   ...image('man-hinh/05_naptien.png', 'Nạp tiền tại quầy: cần PIN Admin, kết quả có chữ ký RSA', 520),
   ...image('man-hinh/06_giahan.png', 'Gia hạn gói tập bằng số dư trên thẻ', 520),
   ...image('man-hinh/07_lichsu.png', 'Lịch sử giao dịch kèm trạng thái chữ ký', 520),
-  ...image('man-hinh/08_doipin.png', 'Đổi PIN: thẻ bọc lại khóa K theo PIN mới', 520),
+  ...image('man-hinh/08_doipin.png', 'Đổi PIN lần đầu: thẻ đòi đổi PIN do quầy đặt, bọc lại khóa K theo PIN mới', 520),
   ...image('man-hinh/09_mokhoa.png', 'Mở khóa thẻ và đặt lại PIN bằng PIN Admin', 520),
   H3('2.4.3. Check-in và quản trị'),
   P('Quầy check-in chạy độc lập, chỉ cần quẹt thẻ. Các màn quản trị chỉ mở sau khi Admin đăng nhập và tự đóng sau 5 phút không thao tác.'),
   ...image('man-hinh/12_checkin.png', 'Quầy check-in / check-out bằng cách quẹt thẻ', 520),
   ...image('man-hinh/11_quantri.png', 'Màn Quản trị với bảng thống kê', 520),
-  ...image('man-hinh/10_danhsach.png', 'Danh sách hội viên: báo mất, đổi thẻ hỏng, cấp lại thẻ', 520),
+  ...image('man-hinh/10_danhsach.png', 'Danh sách hội viên: mã thẻ, báo mất, đổi thẻ hỏng, cấp lại thẻ', 520),
   ...image('man-hinh/13_nhatky.png', 'Nhật ký hoạt động, lọc riêng cảnh báo bảo mật', 520),
   ...image('man-hinh/14_goitap.png', 'Quản lý gói tập', 520),
   ...image('man-hinh/16_caplai.png', 'Cấp lại thẻ cho hội viên đã báo mất, chuyển số dư theo CSDL', 520),
@@ -647,24 +686,26 @@ db.addTransaction(maHV, type, amount, r.balance(), r.txCount(), note, nonce, r.s
   P('Nhóm kiểm thử theo hai cách. Thứ nhất, bốn chương trình kiểm thử tự động gửi lệnh tới thẻ trên JCIDE hoặc gọi trực tiếp các lớp nghiệp vụ, so sánh mã SW, dữ liệu trả về và nội dung CSDL với kết quả mong đợi. Thứ hai, chạy tay toàn bộ kịch bản demo 28 bước trên phần mềm thật. Kết quả tự động được tổng hợp trong bảng dưới đây.'),
   ...table([2600, 4600, 1800], [
     ['Chương trình', 'Phạm vi', 'Kết quả'],
-    ['AppletTest', '16 lệnh APDU của applet: PIN, khóa thẻ, mã hóa, ảnh 10 KB, ví, RSA, đổi PIN Admin; gửi APDU thẳng tới thẻ JCIDE', '117/117 đạt'],
-    ['ScenarioTest', 'Kịch bản nghiệp vụ qua các lớp Service: thẻ giả, thẻ chưa đăng ký, giao dịch gửi lại, không đủ tiền, đối chiếu số dư, check-in, báo mất; lượt 2 cấp lại thẻ', '69/69 + 9/9 đạt'],
-    ['DbCheck', 'Lớp CSDL trên cả SQLite và MySQL: tài khoản Admin, mã khôi phục, PIN Admin theo phiên bản, thống kê, check-out, mã hội viên tự sinh', '30/30 đạt'],
-    ['VirtualCardTest', 'Khay đa thẻ ảo, đơn nạp tiền QR sandbox, kiểm tra chữ ký HMAC VNPay, không cần JCIDE', '23/23 đạt'],
-    ['Tổng', '', '248/248 đạt'],
+    ['AppletTest', '17 lệnh APDU của applet: PIN, khóa thẻ, mã hóa, ảnh 10 KB, ví, RSA, đổi PIN Admin, mã thẻ, bắt buộc đổi PIN; gửi APDU thẳng tới thẻ', '131/131 đạt'],
+    ['ScenarioTest', 'Kịch bản nghiệp vụ qua các lớp Service: thẻ giả, thẻ chưa đăng ký, giao dịch gửi lại, không đủ tiền, đối chiếu số dư, check-in, báo mất, mã thẻ, bắt buộc đổi PIN; lượt 2 cấp lại thẻ với mã thẻ mới', '75/75 + 10/10 đạt'],
+    ['DbCheck', 'Lớp CSDL trên cả SQLite và MySQL: tài khoản Admin, mã khôi phục, PIN Admin theo phiên bản, thống kê, check-out, mã hội viên và mã thẻ tự sinh', '33/33 đạt'],
+    ['VirtualCardTest', 'Khay đa thẻ ảo, bắt buộc đổi PIN, nâng cấp CSDL cũ còn PIN dạng rõ, đơn nạp tiền QR sandbox, chữ ký HMAC VNPay, không cần JCIDE', '34/34 đạt'],
+    ['Tổng', '', '283/283 đạt'],
   ], 'Kết quả kiểm thử tự động'),
   H3('2.5.2. Kiểm thử ở mức lệnh APDU'),
   P('AppletTest gửi trực tiếp các lệnh APDU tới thẻ trên JCIDE. Bảng dưới đây minh họa một chuỗi trao đổi điển hình trên thẻ trắng với PIN 1234, PIN Admin 9999 (dữ liệu viết ở dạng hexa, phần dài được rút gọn bằng dấu …).'),
   ...table([600, 3800, 2600, 2000], [
     ['Bước', 'Lệnh gửi', 'Thẻ trả về', 'Ý nghĩa'],
-    ['1', 'B0 01 00 00', '00 03 90 00', 'Thẻ trắng, còn 3 lần thử'],
+    ['1', 'B0 01 00 00', '00 03 00 90 00', 'Thẻ trắng, còn 3 lần thử'],
     ['2', 'B0 30 00 00', '69 85', 'Chưa khởi tạo thì không đọc được'],
-    ['3', 'B0 10 00 00 Lc 04 31323334 04 39393939 …', '90 00', 'INIT với PIN và PIN Admin'],
+    ['3', 'B0 10 00 00 Lc 04 31323334 04 39393939 13 4759…3031 …', '90 00', 'INIT với PIN, PIN Admin, mã thẻ'],
     ['4', 'B0 10 00 00 … (lần 2)', '69 85', 'INIT chỉ chạy một lần'],
     ['5', 'B0 30 00 00', '69 82', 'Chưa nhập PIN'],
     ['6', 'B0 20 00 00 04 31313131', '63 C2', 'Sai PIN, còn 2 lần'],
     ['7', 'B0 20 00 00 04 31323334', '90 00', 'Đúng PIN, K được mở'],
     ['8', 'B0 30 00 00', '… 90 00', 'Thông tin đã giải mã'],
+    ['8a', 'B0 42 00 00 14 00000001 [nonce]', '69 11', 'Chưa đổi PIN do quầy đặt'],
+    ['8b', 'B0 21 00 00 09 04 31323334 34333231', '90 00', 'Đổi PIN 1234 → 4321'],
     ['9', 'B0 41 00 00 19 04 31313131 000000C8 [nonce]', '63 C2', 'TOPUP với PIN Admin sai'],
     ['10', 'B0 41 00 00 14 000000C8 [nonce]', '67 00', 'TOPUP thiếu PIN Admin'],
     ['11', 'B0 41 00 00 19 04 39393939 000000C8 [nonce]', '000000C8 00000001 [chữ ký] 90 00', 'Nạp 200, số dư 200, giao dịch 1'],
@@ -680,6 +721,8 @@ db.addTransaction(maHV, type, amount, r.balance(), r.txCount(), note, nonce, r.s
     ['4', 'Quên PIN, Admin đặt lại PIN', 'PIN mới dùng được; thông tin, ảnh, số dư còn nguyên', 'Đạt'],
     ['5', 'Gọi GET_INFO khi chưa nhập PIN', 'Thẻ trả 6982', 'Đạt'],
     ['6', 'Gọi INIT lần thứ hai', 'Thẻ trả 6985, dữ liệu không đổi', 'Đạt'],
+    ['6a', 'Thanh toán, sửa thông tin khi còn dùng PIN do quầy đặt (sau phát hành hoặc sau khi Admin đặt lại PIN)', 'Thẻ trả 6911; đổi PIN xong thì dùng được', 'Đạt'],
+    ['6b', 'Đổi PIN sang đúng PIN cũ', 'Thẻ trả 6A80, không trừ lượt thử', 'Đạt'],
     ['7', 'Đọc dữ liệu EEPROM của thẻ', 'Chỉ thấy bản mã; ghi cùng nội dung hai lần cho bản mã khác nhau (IV mới)', 'Đạt'],
     ['8', 'Dùng thẻ giả (tools/FakeCard) mang thông tin hội viên thật', 'Chữ ký AUTH sai, từ chối đăng nhập, nhật ký ghi “Phát hiện thẻ giả”', 'Đạt'],
     ['9', 'Gửi TOPUP không kèm PIN Admin', 'Thẻ trả 6700, số dư không đổi', 'Đạt'],
@@ -701,14 +744,14 @@ db.addTransaction(maHV, type, amount, r.balance(), r.txCount(), note, nonce, r.s
   ...table([2900, 6100], [
     ['Yêu cầu', 'Mức đáp ứng'],
     ['Giao diện', 'Giao diện Swing phẳng (FlatLaf), tiếng Việt, 17 màn hình, kiểm tra dữ liệu nhập, báo lỗi theo mã SW'],
-    ['Khởi tạo thẻ', 'Lệnh INIT chạy một lần; thẻ sinh khóa AES và RSA; mã hội viên tự sinh; ảnh tự nén'],
+    ['Khởi tạo thẻ', 'Lệnh INIT chạy một lần; thẻ sinh khóa AES và RSA; mã hội viên và mã thẻ (Card ID có cấu trúc) tự sinh; ảnh tự nén'],
     ['Thay đổi thông tin cá nhân', 'UPDATE_INFO, SET_PHOTO; CSDL cập nhật bản sao'],
-    ['Mã hóa thông tin', 'AES-128 CBC cho thông tin, ảnh, số dư; khóa K bọc bằng khóa sinh từ SHA-256(salt ‖ PIN)'],
-    ['Đổi PIN, mã hóa PIN', 'OwnerPIN trên thẻ, sai 3 lần khóa; đổi PIN chỉ bọc lại K; PIN Admin băm PBKDF2 ở CSDL'],
+    ['Mã hóa thông tin', 'AES-128 CBC cho thông tin, ảnh, số dư; khóa K bọc bằng khóa sinh từ PIN bằng PBKDF2-HMAC-SHA256 có salt'],
+    ['Đổi PIN, mã hóa PIN', 'OwnerPIN trên thẻ, sai 3 lần khóa; PIN do quầy đặt bắt buộc đổi; đổi PIN chỉ bọc lại K; CSDL chỉ lưu PIN dạng băm PBKDF2'],
     ['Cặp khóa RSA', 'RSA-1024 sinh trên thẻ, khóa riêng không rời thẻ; khóa công khai lưu CSDL'],
     ['Xác thực theo chức năng', 'PIN cho thao tác của hội viên; PIN Admin do thẻ kiểm tra cho nạp tiền, mở khóa; AUTH chống thẻ giả; chữ ký RSA cho mỗi giao dịch'],
     ['Cơ sở dữ liệu', '9 bảng, SQLite hoặc MySQL, tự nâng cấp'],
-    ['Demo', 'Kịch bản 28 bước, 248 ca kiểm thử tự động đạt'],
+    ['Demo', 'Kịch bản 28 bước, 283 ca kiểm thử tự động đạt'],
   ], 'Đối chiếu kết quả với yêu cầu của đề tài'),
   P('So với cách quản lý bằng thẻ mã vạch hoặc thẻ từ nêu ở mục 1.1.1, hệ thống mới khắc phục được các vấn đề chính:'),
   ...table([2400, 3200, 3400], [
@@ -721,8 +764,9 @@ db.addTransaction(maHV, type, amount, r.balance(), r.txCount(), note, nonce, r.s
     ['Mượn thẻ vào tập', 'Không kiểm soát', 'Thẻ đang có người trong phòng thì không check-in thêm'],
   ], 'So sánh với cách quản lý cũ'),
   H3('2.6.2. Hạn chế'),
-  B([b('Khay đa thẻ ảo chỉ là mô phỏng: '), 'được làm để demo nhiều thẻ khi JCIDE mất thẻ sau mỗi lần chạy. PIN, PIN Admin, khóa riêng RSA và dữ liệu của thẻ ảo nằm dạng rõ trong bảng virtual_cards, nên thẻ ảo không có tính chống nhân bản và bảo vệ khóa như thẻ thật.']),
-  B([b('Nạp tiền QR, VNPay là sandbox: '), 'trang thanh toán có nút xác nhận không đi kèm tiền thật; server mở cổng 8888 trong mạng LAN; PIN Admin cho lệnh nạp được lấy tự động để hội viên tự nạp; VNPay chỉ xác nhận qua URL trả về, chưa có IPN giữa hai máy chủ.']),
+  B([b('Khay đa thẻ ảo chỉ là mô phỏng: '), 'được làm để demo nhiều thẻ khi JCIDE mất thẻ sau mỗi lần chạy. PIN và PIN Admin của thẻ ảo chỉ lưu dạng băm, nhưng thông tin, ảnh và khóa riêng RSA của thẻ ảo (cặp khóa riêng, không phải khóa của thẻ thật) nằm dạng rõ trong bảng virtual_cards, nên thẻ ảo không có tính chống nhân bản và bảo vệ khóa như thẻ thật.']),
+  B([b('PIN ngắn: '), 'PIN 4 chữ số chỉ có 10 000 khả năng. Ai lấy được bản băm trong CSDL vẫn dò được PIN trong vài phút; trên thẻ thì OwnerPIN khóa sau 3 lần sai. Số vòng PBKDF2 trên thẻ (100) chưa được đo trên thẻ vật lý.']),
+  B([b('Nạp tiền QR, VNPay là sandbox: '), 'trang thanh toán có nút xác nhận không đi kèm tiền thật; server mở cổng 8888 trong mạng LAN; PIN Admin cho lệnh nạp do nhân viên nhập một lần mỗi phiên và chỉ giữ trong RAM để hội viên tự nạp; VNPay chỉ xác nhận qua URL trả về, chưa có IPN giữa hai máy chủ.']),
   B([b('Thuật toán: '), 'RSA-1024 và SHA-1 do giới hạn của Java Card 2.2.2, chưa đạt khuyến nghị hiện nay (RSA-2048 hoặc ECDSA với SHA-256).']),
   B([b('PIN Admin dùng chung: '), 'mọi thẻ có cùng PIN Admin; lộ PIN Admin thì phải đổi trên toàn bộ thẻ.']),
   B([b('Phạm vi: '), 'chưa chạy trên thẻ và đầu đọc thật; một quầy, một đầu đọc; MySQL trong Docker dùng mật khẩu mặc định.']),
@@ -776,11 +820,11 @@ const appB = [
   P('Các chương trình kiểm thử chạy từ thư mục gym-card (biến CP là classpath gồm desktop/target/classes và các thư viện sqlite-jdbc, slf4j-api, mysql-connector-j, flatlaf, xem README):'),
   ...table([4300, 4700], [
     ['Lệnh', 'Kiểm tra'],
-    ['java tools/AppletTest.java', '117 phép thử 16 lệnh APDU (cần thẻ trắng JCIDE)'],
-    ['java -cp "%CP%" tools/ScenarioTest.java', '69 phép thử kịch bản nghiệp vụ (cần thẻ trắng)'],
-    ['java -cp "%CP%" tools/ScenarioTest.java reissue', '9 phép thử cấp lại thẻ (Run lại JCIDE trước)'],
-    ['java -cp "%CP%" tools/DbCheck.java', '30 phép thử lớp CSDL, không cần thẻ'],
-    ['java -cp "%CP%" tools/VirtualCardTest.java', '23 phép thử thẻ ảo, QR, VNPay, không cần JCIDE'],
+    ['java tools/AppletTest.java', '131 phép thử 17 lệnh APDU (cần thẻ trắng JCIDE)'],
+    ['java -cp "%CP%" tools/ScenarioTest.java', '75 phép thử kịch bản nghiệp vụ (cần thẻ trắng)'],
+    ['java -cp "%CP%" tools/ScenarioTest.java reissue', '10 phép thử cấp lại thẻ (Run lại JCIDE trước)'],
+    ['java -cp "%CP%" tools/DbCheck.java', '33 phép thử lớp CSDL, không cần thẻ'],
+    ['java -cp "%CP%" tools/VirtualCardTest.java', '34 phép thử thẻ ảo, nâng cấp CSDL, QR, VNPay, không cần JCIDE'],
     ['java tools/FakeCard.java HV001 "Lê Văn An" 1234', 'Tạo thẻ giả để demo phát hiện thẻ giả'],
   ], 'Các lệnh kiểm thử', { mono: true, monoCol: 0 }),
 ];
