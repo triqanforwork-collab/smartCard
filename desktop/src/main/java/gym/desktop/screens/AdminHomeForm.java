@@ -20,13 +20,14 @@ public class AdminHomeForm extends javax.swing.JPanel {
         onClick(tileMembers, filter, () -> members.showFilter(MembersForm.ALL));
         onClick(tileWaiting, filter, () -> members.showFilter(MembersForm.WAITING));
         onClick(tileExpiring, filter, () -> members.showFilter(MembersForm.EXPIRING));
-        onClick(tileCheckIns, "Bấm để xem lịch sử ra vào", () -> showVisits(false));
-        onClick(tileInside, "Bấm để xem ai đang trong phòng", () -> showVisits(true));
+        onClick(tileCheckIns, "Bấm để xem lịch sử ra vào", () -> show(new VisitsDialog(app, false)));
+        onClick(tileInside, "Bấm để xem ai đang trong phòng", () -> show(new VisitsDialog(app, true)));
+        onClick(tileTopUp, "Bấm để xem doanh thu theo tháng, theo năm", () -> show(new RevenueDialog(app)));
         onClick(tileWarnings, "Bấm để xem các cảnh báo hôm nay", () -> app.showLogs(LogsForm.WARNINGS_TODAY));
     }
 
-    private void showVisits(boolean insideOnly) {
-        new VisitsDialog(app, insideOnly).setVisible(true);
+    private void show(javax.swing.JDialog dialog) {
+        dialog.setVisible(true);
         reload();   // qua giờ hoặc qua ngày trong lúc xem thì số trên ô cũng đổi
     }
 
@@ -66,7 +67,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
             t.setPreferredSize(new java.awt.Dimension(150, h));
             t.setMinimumSize(new java.awt.Dimension(100, h));
         }
-        txtTopUp.setToolTipText("Tiền nạp trừ tiền hoàn khi hủy thẻ trong tháng");
+        txtTopUp.setForeground(new java.awt.Color(0x0E7C66));
     }
 
     /** This method is called from within the constructor to
@@ -166,7 +167,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
 
         tileTopUp.setLayout(new java.awt.BorderLayout());
 
-        lblTopUp.setText("Thực thu tháng này");
+        lblTopUp.setText("Tổng doanh thu");
         tileTopUp.add(lblTopUp, java.awt.BorderLayout.PAGE_START);
 
         txtTopUp.setEditable(false);
@@ -315,8 +316,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
             txtMembers.setText(s.members() + "  (" + s.active() + " / " + s.expired() + " / " + s.noPackage() + ")");
             txtWaiting.setText((s.lostCards() + s.brokenCards()) + "  (" + s.lostCards() + " / " + s.brokenCards() + ")");
             txtExpiring.setText(String.valueOf(s.expiringSoon()));
-            txtTopUp.setText(gym.desktop.Money.vnd(s.netThisMonth()));
-            txtTopUp.setForeground(s.netThisMonth() < 0 ? gym.desktop.Ui.RED : new java.awt.Color(0x0E7C66));
+            txtTopUp.setText(gym.desktop.Money.vnd(s.totalRevenue()));
             txtCheckIns.setText(String.valueOf(s.checkInsToday()));
             txtInside.setText(s.inside() + " người");
             txtWarnings.setText(String.valueOf(s.warningsToday()));

@@ -93,7 +93,7 @@ public class MainFrame extends JFrame {
                 String time = sec % 60 == 0 ? sec / 60 + " phút" : sec + " giây";
                 db.log(null, "Tự đăng xuất Admin", "Không thao tác " + time, false);
                 setAdmin(null);
-                for (Window w : getOwnedWindows()) if (w instanceof VisitsDialog) w.dispose();   // không để lộ danh sách hội viên
+                for (Window w : getOwnedWindows()) if (w instanceof VisitsDialog || w instanceof RevenueDialog) w.dispose();   // không để lộ số liệu
                 if (ADMIN_SCREENS.contains(screen)) go(CONNECT);
                 JOptionPane.showMessageDialog(this, "Đã tự đăng xuất Admin do không thao tác " + time + ".");
             }

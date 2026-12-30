@@ -112,7 +112,7 @@ public class HistoryForm extends javax.swing.JPanel {
     }//GEN-LAST:event_formComponentShown
 
     /** Tiền vào thẻ "+" (xanh), tiền ra khỏi thẻ "−" (đỏ); chuyển số dư sang thẻ mới không phải tiền vào hay ra nên không có dấu. */
-    private static String sign(String type) {
+    static String sign(String type) {
         return switch (type) {
             case Database.TOPUP -> "+";
             case Database.PAY, Database.REFUND -> "−";

@@ -220,9 +220,9 @@ public class ScenarioTest {
 
             section("G07. Thống kê");
             Database.Stats st = db.stats(LocalDate.now());
-            check(String.format("Thống kê: %d hội viên, %d còn hạn, %d check-in hôm nay, nạp tháng này %d, %d cảnh báo hôm nay",
-                            st.members(), st.active(), st.checkInsToday(), st.netThisMonth(), st.warningsToday()),
-                    st.members() == 1 && st.active() == 1 && st.noPackage() == 0 && st.lostCards() + st.brokenCards() == 0 && st.checkInsToday() == 2 && st.inside() == 0 && st.netThisMonth() >= 2000 && st.warningsToday() >= 4);
+            check(String.format("Thống kê: %d hội viên, %d còn hạn, %d check-in hôm nay, doanh thu %d, %d cảnh báo hôm nay",
+                            st.members(), st.active(), st.checkInsToday(), st.totalRevenue(), st.warningsToday()),
+                    st.members() == 1 && st.active() == 1 && st.noPackage() == 0 && st.lostCards() + st.brokenCards() == 0 && st.checkInsToday() == 2 && st.inside() == 0 && st.totalRevenue() == 800 && st.warningsToday() >= 4);
             check("Sắp hết hạn: không ai trong 7 ngày, HV100 nằm trong 100 ngày",
                     db.expiringWithin(7, LocalDate.now()).isEmpty() && db.expiringWithin(100, LocalDate.now()).size() == 1);
 

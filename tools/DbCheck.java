@@ -8,6 +8,7 @@ import java.sql.DriverManager;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * Kiểm tra lớp Database trên SQLite hoặc MySQL, không cần thẻ (khóa RSA sinh bằng Java).
@@ -25,6 +26,7 @@ public class DbCheck {
 
     public static void main(String[] a) throws Exception {
         Database db;
+        String file = null;
         if (a.length >= 2) {
             if (!a[0].contains("test")) throw new IllegalArgumentException("Tên CSDL MySQL phải chứa \"test\"");
             try (var c = DriverManager.getConnection(a[0], a[1], a.length > 2 ? a[2] : "");
@@ -36,7 +38,8 @@ public class DbCheck {
         } else {
             File f = File.createTempFile("gym-dbcheck", ".db");
             f.deleteOnExit();
-            db = new Database(f.getPath());
+            file = f.getPath();
+            db = new Database(file);
         }
         try (db) {
             System.out.println("CSDL: " + (a.length >= 2 ? a[0] : "SQLite (file tạm)"));
@@ -124,8 +127,28 @@ public class DbCheck {
                     db.allPackages().size() == 5 && db.packages().size() == 4);
 
             Database.Stats s = db.stats(LocalDate.now());
-            check("Thống kê: 1 hội viên, 1 check-in hôm nay, nạp tháng này 500 (" + today + ")",
-                    s.members() == 1 && s.checkInsToday() == 1 && s.netThisMonth() == 500 && s.warningsToday() == 1);
+            check("Thống kê: 1 hội viên, 1 check-in hôm nay, doanh thu 300 (" + today + ")",
+                    s.members() == 1 && s.checkInsToday() == 1 && s.totalRevenue() == 300 && s.warningsToday() == 1);
+            Object[][] old2025 = {{Database.TOPUP, 1000L, "05/11/2025 08:00:00"}, {Database.PAY, 800L, "05/11/2025 08:01:00"},
+                    {Database.REFUND, 200L, "31/12/2025 23:59:59"}, {Database.TRANSFER, 999L, "01/02/2025 08:00:00"}};
+            for (int i = 0; i < old2025.length; i++)
+                db.addTransaction("HV900", (String) old2025[i][0], (Long) old2025[i][1], 0, 90 + i, "2025", new byte[16], new byte[128], true);
+            try (var c = a.length >= 2 ? DriverManager.getConnection(a[0], a[1], a.length > 2 ? a[2] : "") : DriverManager.getConnection("jdbc:sqlite:" + file);
+                 var ps = c.prepareStatement("UPDATE transactions SET thoi_gian = ? WHERE so_giao_dich = ?")) {   // lùi về năm 2025
+                for (int i = 0; i < old2025.length; i++) {
+                    ps.setString(1, (String) old2025[i][2]);
+                    ps.setInt(2, 90 + i);
+                    ps.executeUpdate();
+                }
+            }
+            List<Database.Revenue> months = db.revenue(false), years = db.revenue(true);
+            check("Doanh thu theo tháng: mới nhất trước, đúng tháng, bỏ qua chuyển số dư", months.size() == 3
+                    && months.get(0).equals(new Database.Revenue(today.substring(3, 10), 300, 1, 500, 0))
+                    && months.get(1).equals(new Database.Revenue("12/2025", 0, 0, 0, 200)) && months.get(1).net() == -200
+                    && months.get(2).equals(new Database.Revenue("11/2025", 800, 1, 1000, 0)));
+            check("Doanh thu theo năm: gộp đủ các tháng, tổng khớp ô Tổng doanh thu", years.size() == 2
+                    && years.get(1).equals(new Database.Revenue("2025", 800, 1, 1000, 200)) && years.get(1).net() == 800
+                    && years.stream().mapToLong(Database.Revenue::sales).sum() == db.stats(LocalDate.now()).totalRevenue());
             check("Sắp hết hạn trong 7 ngày: HV900", db.expiringWithin(7, LocalDate.now()).size() == 1);
 
             db.reportLost("HV900");

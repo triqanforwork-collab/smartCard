@@ -54,12 +54,23 @@ public class Database implements AutoCloseable {
     }
 
     /**
-     * Số liệu màn Quản trị; netThisMonth: thực thu trong tháng = tiền nạp − tiền hoàn khi hủy thẻ (có thể âm). Hai nhóm độc lập: gói tập (còn hạn + hết hạn + chưa có gói = tổng hội viên)
+     * Số liệu màn Quản trị; totalRevenue: tổng tiền bán gói tập từ trước đến nay. Hai nhóm độc lập: gói tập (còn hạn + hết hạn + chưa có gói = tổng hội viên)
      * và thẻ chờ cấp lại (báo mất, thẻ hỏng: tự hết khi Admin cấp thẻ mới vì trạng thái về Hoạt động).
      */
     public record Stats(int members, int active, int expired, int noPackage, int lostCards, int brokenCards,
-                        int expiringSoon, long netThisMonth,
+                        int expiringSoon, long totalRevenue,
                         int checkInsToday, int warningsToday, int inside) {
+    }
+
+    /**
+     * Tiền trong một tháng ("12/2026") hoặc một năm ("2026"), theo nghìn đồng. Doanh thu là tiền bán gói (sales);
+     * tiền nạp là tiền hội viên gửi trước, chưa phải doanh thu.
+     */
+    public record Revenue(String period, long sales, int count, long topUp, long refund) {
+        /** Thực thu tiền mặt / chuyển khoản; âm nếu hoàn nhiều hơn nạp. */
+        public long net() {
+            return topUp - refund;
+        }
     }
 
     private final Connection conn;
@@ -1019,13 +1030,30 @@ public class Database implements AutoCloseable {
             else if (BROKEN.equals(m.status())) broken++;
         }
         String day = today.format(DATE);                 // dd/MM/yyyy
-        String month = "__/" + day.substring(3) + "%";   // __/MM/yyyy%
         return new Stats(total, active, expired, total - active - expired, lost, broken, expiringWithin(7, today).size(),
-                longQuery("SELECT COALESCE(SUM(CASE WHEN loai = ? THEN so_tien ELSE -so_tien END), 0) FROM transactions"
-                        + " WHERE loai IN (?, ?) AND thoi_gian LIKE ?", TOPUP, TOPUP, REFUND, month),
+                longQuery("SELECT COALESCE(SUM(so_tien), 0) FROM transactions WHERE loai = ?", PAY),
                 (int) longQuery("SELECT COUNT(*) FROM checkins WHERE thoi_gian LIKE ?", day + "%"),
                 (int) longQuery("SELECT COUNT(*) FROM logs WHERE canh_bao = 1 AND thoi_gian LIKE ?", day + "%"),
                 today.equals(LocalDate.now()) ? inside(LocalDateTime.now(), MemberService.MAX_STAY_HOURS) : 0);
+    }
+
+    /** Doanh thu theo năm hoặc theo tháng, mới nhất trước; tháng không có giao dịch thì không có dòng. */
+    public List<Revenue> revenue(boolean byYear) throws SQLException {
+        String period = byYear ? "SUBSTR(thoi_gian, 7, 4)" : "SUBSTR(thoi_gian, 4, 7)";   // dd/MM/yyyy HH:mm:ss
+        List<Revenue> list = new ArrayList<>();
+        try (PreparedStatement ps = conn.prepareStatement("SELECT " + period + " AS ky,"
+                + " SUM(CASE WHEN loai = ? THEN so_tien ELSE 0 END), SUM(CASE WHEN loai = ? THEN 1 ELSE 0 END),"
+                + " SUM(CASE WHEN loai = ? THEN so_tien ELSE 0 END), SUM(CASE WHEN loai = ? THEN so_tien ELSE 0 END)"
+                + " FROM transactions WHERE loai IN (?, ?, ?) GROUP BY " + period)) {
+            String[] p = {PAY, PAY, TOPUP, REFUND, PAY, TOPUP, REFUND};
+            for (int i = 0; i < p.length; i++) ps.setString(i + 1, p[i]);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) list.add(new Revenue(rs.getString(1), rs.getLong(2), rs.getInt(3), rs.getLong(4), rs.getLong(5)));
+            }
+        }
+        // "MM/yyyy" so theo năm trước rồi tới tháng
+        list.sort(java.util.Comparator.comparing((Revenue r) -> byYear ? r.period() : r.period().substring(3) + r.period()).reversed());
+        return list;
     }
 
     private long longQuery(String sql, String... params) throws SQLException {

@@ -170,15 +170,19 @@ public class VirtualCardTest {
             expectError("Hủy thẻ với PIN Admin sai bị từ chối", () -> members.cancel("HV002", "11112222"), "PIN Admin không đúng");
             check("PIN Admin sai thì thẻ vẫn hoạt động", Database.ACTIVE.equals(db.memberStatus("HV002")));
             int total = db.stats(today).members();
-            long net = db.stats(today).netThisMonth();
+            long net = db.revenue(false).get(0).net(), sales = db.stats(today).totalRevenue();
             check("Hủy thẻ: hoàn đúng số dư 700", members.cancel("HV002", "87654321") == 700);
             check("Sau khi hủy: trạng thái Đã hủy, hết gói, lượt tập đã đóng, vẫn giữ lịch sử giao dịch",
                     Database.CANCELLED.equals(db.memberStatus("HV002")) && Database.expiry(db.member("HV002").hanGoi) == null
                             && db.lastVisit("HV002").closed() && db.transactions("HV002").size() == 3);
             Database.Transaction rf = db.transactions("HV002").get(0);
-            check("Hủy thẻ ghi giao dịch Hoàn tiền 700, số dư sau 0; thực thu tháng giảm đúng 700",
+            check("Hủy thẻ ghi giao dịch Hoàn tiền 700, số dư sau 0; thực thu tháng giảm đúng 700, doanh thu không đổi",
                     rf.type().equals(Database.REFUND) && rf.amount() == 700 && rf.balanceAfter() == 0 && rf.txCount() == 3
-                            && db.stats(today).netThisMonth() == net - 700);
+                            && db.revenue(false).get(0).net() == net - 700 && db.stats(today).totalRevenue() == sales);
+            long held = 0;
+            for (Database.Member hv : db.members("")) if (!Database.CANCELLED.equals(hv.status())) held += db.expected(hv.info().maHV).balance();
+            check("Sổ khớp: thực thu − doanh thu = tổng số dư còn trong các thẻ (" + held + ")",
+                    held == db.revenue(true).stream().mapToLong(r -> r.net() - r.sales()).sum());
             check("Hội viên đã hủy không tính vào tổng số hội viên", db.stats(today).members() == total - 1);
             expectError("Hủy lần nữa bị từ chối (không hoàn tiền hai lần)", () -> members.cancel("HV002", "87654321"), "đã hủy thẻ trước đó");
             card.connect(CardService.VIRTUAL_READER);
@@ -252,7 +256,7 @@ public class VirtualCardTest {
                 check("Mở lần " + i + ": có đúng 1 dòng Hoàn tiền 700, thực thu còn 300",
                         t.stream().filter(x -> x.type().equals(Database.REFUND)).count() == 1 && t.size() == 3
                                 && t.stream().anyMatch(x -> x.type().equals(Database.REFUND) && x.amount() == 700 && x.txCount() == 3)
-                                && db.stats(LocalDate.now()).netThisMonth() == 300 && db.expected("HV001").balance() == 0);
+                                && db.revenue(false).get(0).net() == 300 && db.expected("HV001").balance() == 0);
             }
         }
     }

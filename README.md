@@ -69,8 +69,8 @@ Nút **VNPay Sandbox** dùng cổng thử nghiệm thật của VNPay; lần đ�
 | `java tools/AppletTest.java` | 132/132, 17 lệnh APDU (cần thẻ trắng JCIDE) |
 | `java -cp "%CP%" tools/ScenarioTest.java` | 82 phép thử, kịch bản đầy đủ qua các lớp dịch vụ (cần thẻ trắng JCIDE) |
 | `java -cp "%CP%" tools/ScenarioTest.java reissue` | 10/10, cấp lại thẻ (bấm Run lại trong JCIDE trước) |
-| `java -cp "%CP%" tools/DbCheck.java [url user mật_khẩu]` | 34/34, lớp CSDL, không cần thẻ; có url thì chạy trên MySQL (tên CSDL phải chứa `test`) |
-| `java -cp "%CP%" tools/VirtualCardTest.java` | 54/54, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
+| `java -cp "%CP%" tools/DbCheck.java [url user mật_khẩu]` | 36/36, lớp CSDL, không cần thẻ; có url thì chạy trên MySQL (tên CSDL phải chứa `test`) |
+| `java -cp "%CP%" tools/VirtualCardTest.java` | 55/55, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
 | `java tools/FakeCard.java HV001 "Lê Văn An" 1234` | tạo thẻ giả để demo phát hiện thẻ giả |
 
 `%CP%` (sau khi build trong NetBeans):
@@ -97,7 +97,7 @@ set CP=desktop/target/classes;%M%/org/xerial/sqlite-jdbc/3.46.1.0/sqlite-jdbc-3.
 **Hướng phát triển**
 - Nạp applet vào thẻ Java Card thật (thay cho thẻ ảo), dùng Java Card 3.x với RSA-2048 hoặc ECDSA và SHA-256.
 - Nạp tiền qua cổng thanh toán thật: xác nhận bằng IPN, máy chủ ký lệnh nạp bằng khóa riêng thay cho PIN Admin, không lấy PIN tự động.
-- Nhiều tài khoản Admin có phân quyền, ứng dụng web / di động cho hội viên, báo cáo doanh thu.
+- Nhiều tài khoản Admin có phân quyền, ứng dụng web / di động cho hội viên.
 
 ## Quy tắc khi sửa code
 
