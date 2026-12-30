@@ -121,9 +121,25 @@ public class ScenarioTest {
             section("K01. Bước 8–11: đổi PIN, khóa thẻ, mở khóa, quên PIN");
             card.changePin("1234", "5678");
             reconnect();
-            expectSw("Đăng nhập PIN cũ lần 1", () -> members.login("1234"), 0x63C2);
-            expectSw("Đăng nhập PIN cũ lần 2", () -> members.login("1234"), 0x63C1);
-            expectSw("Đăng nhập PIN cũ lần 3: khóa thẻ", () -> members.login("1234"), 0x6983);
+            expectSw("Đăng nhập PIN cũ lần 1", () -> members.login("1234"), 0x63C8);
+            expectSw("Đăng nhập PIN cũ lần 2", () -> members.login("1234"), 0x63C7);
+            System.setProperty("gym.pinWaitMs", "1500");   // thay cho 1 phút, để chạy thử nhanh
+            expectSw("Đăng nhập PIN cũ lần 3: tạm khóa", () -> members.login("1234"), 0x63C6);
+            expectError("Đang tạm khóa: PIN đúng cũng phải chờ", () -> members.login("5678"), "Thử lại sau");
+            expectError("Đang tạm khóa: đổi PIN cũng phải chờ", () -> card.changePin("5678", "9999"), "Thử lại sau");
+            reconnect();
+            expectError("Rút thẻ cắm lại vẫn phải chờ", () -> members.login("5678"), "Thử lại sau");
+            Thread.sleep(1600);
+            check("Hết giờ chờ: đăng nhập 5678 được, không cần Admin, số lần thử về 9",
+                    members.login("5678").maHV.equals("HV100") && card.getStatus().triesLeft() == 9);
+            System.setProperty("gym.pinWaitMs", "0");
+            for (int i = 1; i <= 8; i++) {
+                try {
+                    members.login("1234");
+                } catch (CardService.CardError ignored) {
+                }
+            }
+            expectSw("Sai 9 lần liên tiếp: khóa cứng", () -> members.login("1234"), 0x6983);
             check("GET_STATUS báo bị khóa", card.getStatus().blocked());
             expectSw("PIN đúng (5678) cũng không vào được khi thẻ khóa", () -> members.login("5678"), 0x6983);
             expectSw("Mở khóa bằng PIN Admin sai", () -> card.unblock("11112222"), 0x63C2);
@@ -205,8 +221,8 @@ public class ScenarioTest {
             section("G07. Thống kê");
             Database.Stats st = db.stats(LocalDate.now());
             check(String.format("Thống kê: %d hội viên, %d còn hạn, %d check-in hôm nay, nạp tháng này %d, %d cảnh báo hôm nay",
-                            st.members(), st.active(), st.checkInsToday(), st.topUpThisMonth(), st.warningsToday()),
-                    st.members() == 1 && st.active() == 1 && st.noPackage() == 0 && st.lostCards() + st.brokenCards() == 0 && st.checkInsToday() == 2 && st.inside() == 0 && st.topUpThisMonth() >= 2000 && st.warningsToday() >= 4);
+                            st.members(), st.active(), st.checkInsToday(), st.netThisMonth(), st.warningsToday()),
+                    st.members() == 1 && st.active() == 1 && st.noPackage() == 0 && st.lostCards() + st.brokenCards() == 0 && st.checkInsToday() == 2 && st.inside() == 0 && st.netThisMonth() >= 2000 && st.warningsToday() >= 4);
             check("Sắp hết hạn: không ai trong 7 ngày, HV100 nằm trong 100 ngày",
                     db.expiringWithin(7, LocalDate.now()).isEmpty() && db.expiringWithin(100, LocalDate.now()).size() == 1);
 

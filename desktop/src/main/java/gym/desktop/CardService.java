@@ -10,7 +10,9 @@ import java.security.PublicKey;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Mọi giao tiếp với thẻ đi qua lớp này. Giao diện KHÔNG tự dựng APDU.
@@ -33,6 +35,15 @@ public class CardService {
 
     /** Tên đầu đọc ảo đa thẻ nội bộ (lưu trong CSDL). */
     public static final String VIRTUAL_READER = "Đầu đọc thẻ ảo (Đa thẻ)";
+
+    /** PIN hội viên: thẻ khóa cứng sau 9 lần sai liên tiếp; phần mềm bắt chờ 1 phút sau mỗi 3 lần sai (thẻ không có đồng hồ). */
+    static final int USER_PIN_LIMIT = 9, PIN_ROUND = 3;
+
+    /**
+     * Thời điểm hết tạm khóa của từng thẻ (theo System.nanoTime), nhận ra thẻ qua khóa công khai.
+     * ponytail: giữ trong bộ nhớ; mở lại phần mềm thì thẻ đang bị tạm khóa phải chờ lại từ đầu, không chờ ít hơn.
+     */
+    private final Map<PublicKey, Long> pinLocks = new HashMap<>();
 
     private Card card;
     private CardChannel channel;
@@ -130,9 +141,12 @@ public class CardService {
 
     /** Đổi mã SW thành câu thông báo cho người dùng. */
     static String message(int sw) {
-        if ((sw & 0xFFF0) == 0x63C0) return "Sai mã PIN, còn " + (sw & 0x0F) + " lần thử";
+        if ((sw & 0xFFF0) == 0x63C0) {   // PIN Admin chỉ có 63C2, 63C1 nên không rơi vào trường hợp tạm khóa
+            int left = (sw & 0x0F) % PIN_ROUND;
+            return left == 0 ? "Nhập sai mã PIN 3 lần, thẻ tạm khóa 1 phút" : "Sai mã PIN, còn " + left + " lần thử";
+        }
         switch (sw) {
-            case 0x6983: return "Mã PIN đã bị khóa do nhập sai quá 3 lần";
+            case 0x6983: return "Mã PIN đã bị khóa do nhập sai quá nhiều lần";
             case 0x6982: return "Chưa nhập mã PIN";
             case 0x6985: return "Thẻ chưa khởi tạo, hoặc đã khởi tạo rồi";
             case 0x6910: return "Số dư trên thẻ không đủ";
@@ -174,12 +188,36 @@ public class CardService {
     }
 
     public void verifyPin(String pin) throws CardException, CardError {
-        send(INS_VERIFY_PIN, 0, 0, ascii(pin), 0);
+        sendUserPin(INS_VERIFY_PIN, ascii(pin));
+    }
+
+    /** Gửi lệnh có PIN hội viên. Thẻ đang tạm khóa thì từ chối ngay, không gửi xuống thẻ nên không mất lượt thử. */
+    private void sendUserPin(int ins, byte[] data) throws CardException, CardError {
+        long wait = pinWaitSeconds();
+        if (wait > 0) throw new CardError(0, "Thẻ đang tạm khóa do nhập sai PIN 3 lần. Thử lại sau " + wait + " giây.");
+        try {
+            send(ins, 0, 0, data, 0);
+        } catch (CardError e) {
+            if ((e.sw & 0xFFF0) == 0x63C0 && (e.sw & 0x0F) % PIN_ROUND == 0) {   // vừa sai lần thứ 3: bắt đầu tính giờ từ lúc này
+                pinLocks.remove(getPublicKey());
+                pinWaitSeconds();
+            }
+            throw e;
+        }
+    }
+
+    /** Số giây còn phải chờ mới được nhập PIN hội viên; 0 nếu không bị tạm khóa. Mỗi 3 lần sai liên tiếp phải chờ một lần. */
+    public long pinWaitSeconds() throws CardException, CardError {
+        Status s = getStatus();
+        if (!s.initialized() || s.blocked() || s.triesLeft() == USER_PIN_LIMIT || s.triesLeft() % PIN_ROUND != 0) return 0;
+        long until = pinLocks.computeIfAbsent(getPublicKey(),
+                k -> System.nanoTime() + Long.getLong("gym.pinWaitMs", 60_000L) * 1_000_000L);
+        return Math.max(0, (until - System.nanoTime() + 999_999_999L) / 1_000_000_000L);
     }
 
     /** CHANGE_PIN. Data: [độ dài PIN cũ][PIN cũ][PIN mới]. Xong vẫn đang đăng nhập. */
     public void changePin(String oldPin, String newPin) throws CardException, CardError {
-        send(INS_CHANGE_PIN, 0, 0, concat(withLength(oldPin), ascii(newPin)), 0);
+        sendUserPin(INS_CHANGE_PIN, concat(withLength(oldPin), ascii(newPin)));
     }
 
     /** UNBLOCK: Admin mở khóa, PIN người dùng giữ nguyên. */

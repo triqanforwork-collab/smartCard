@@ -199,7 +199,7 @@
           <SubComponents>
             <Component class="javax.swing.JLabel" name="lblTopUp">
               <Properties>
-                <Property name="text" type="java.lang.String" value="Tiền nạp tháng này"/>
+                <Property name="text" type="java.lang.String" value="Thực thu tháng này"/>
               </Properties>
               <Constraints>
                 <Constraint layoutClass="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout" value="org.netbeans.modules.form.compat2.layouts.DesignBorderLayout$BorderConstraintsDescription">

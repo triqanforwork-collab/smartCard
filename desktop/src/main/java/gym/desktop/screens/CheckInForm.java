@@ -232,8 +232,7 @@ public class CheckInForm extends javax.swing.JPanel {
             app.card.connect(reader);
             r = app.members.swipe(LocalDateTime.now());
             if (!r.checkIn()) {
-                long min = r.stayed().toMinutes();
-                msg = "TẠM BIỆT – " + r.member().hoTen + ", đã tập " + (min >= 60 ? min / 60 + " giờ " : "") + min % 60 + " phút";
+                msg = "TẠM BIỆT – " + r.member().hoTen + ", đã tập " + VisitsDialog.stayed(r.stayed());
                 color = new Color(0, 90, 180);
             } else {
                 boolean soon = r.daysLeft() <= MemberService.REMIND_DAYS;

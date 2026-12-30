@@ -27,7 +27,7 @@ public class Database implements AutoCloseable {
     static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss");
     static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-    public static final String TOPUP = "Nạp tiền", PAY = "Thanh toán", TRANSFER = "Chuyển số dư";
+    public static final String TOPUP = "Nạp tiền", PAY = "Thanh toán", TRANSFER = "Chuyển số dư", REFUND = "Hoàn tiền";
     public static final String ACTIVE = "Hoạt động", LOST = "Đã báo mất", BROKEN = "Thẻ hỏng",
             CANCELLED = "Đã hủy";
 
@@ -54,11 +54,11 @@ public class Database implements AutoCloseable {
     }
 
     /**
-     * Số liệu màn Quản trị. Hai nhóm độc lập: gói tập (còn hạn + hết hạn + chưa có gói = tổng hội viên)
+     * Số liệu màn Quản trị; netThisMonth: thực thu trong tháng = tiền nạp − tiền hoàn khi hủy thẻ (có thể âm). Hai nhóm độc lập: gói tập (còn hạn + hết hạn + chưa có gói = tổng hội viên)
      * và thẻ chờ cấp lại (báo mất, thẻ hỏng: tự hết khi Admin cấp thẻ mới vì trạng thái về Hoạt động).
      */
     public record Stats(int members, int active, int expired, int noPackage, int lostCards, int brokenCards,
-                        int expiringSoon, long topUpThisMonth,
+                        int expiringSoon, long netThisMonth,
                         int checkInsToday, int warningsToday, int inside) {
     }
 
@@ -198,6 +198,8 @@ public class Database implements AutoCloseable {
             addColumnIfMissing("virtual_cards", "must_change", "INTEGER NOT NULL DEFAULT 0");
             addColumnIfMissing("virtual_cards", "user_pin_hash", "BLOB");
             addColumnIfMissing("virtual_cards", "admin_pin_hash", "BLOB");
+            // Số lần thử PIN hội viên còn lại (tối đa 9). Thay cột pin_tries của bản cũ (tối đa 3): thẻ cũ bắt đầu lại từ 9
+            addColumnIfMissing("virtual_cards", "pin_left", "INTEGER NOT NULL DEFAULT 9");
             hashOldVirtualPins(st);
             // Giờ check-out của lượt tập; lượt có từ trước khi có cột này coi như đã đóng ("-")
             if (addColumnIfMissing("checkins", "ra_luc", "VARCHAR(20)")) {
@@ -209,6 +211,7 @@ public class Database implements AutoCloseable {
                         (1, 'Gói 1 tháng', 1, 300), (2, 'Gói 3 tháng', 3, 800),
                         (3, 'Gói 6 tháng', 6, 1500), (4, 'Gói 12 tháng', 12, 2800)""".formatted(mysql ? "IGNORE" : "OR IGNORE"));
         }
+        backfillRefunds();
     }
 
     /** CSDL từ bản cũ lưu PIN thẻ ảo dạng rõ (cột user_pin, admin_pin): băm lại rồi xóa hẳn hai cột đó. */
@@ -619,7 +622,81 @@ public class Database implements AutoCloseable {
      * Hội viên ngừng tập: vô hiệu thẻ (nếu chưa vô hiệu vì mất / hỏng), xóa gói tập còn lại và đóng lượt tập đang mở.
      * Hồ sơ, giao dịch và nhật ký giữ nguyên để tra cứu, và để hội viên đăng ký lại bằng mã cũ.
      */
-    public void cancelMember(String maHV) throws SQLException {
+    public void cancelMember(String maHV, long refund) throws SQLException {
+        conn.setAutoCommit(false);   // hủy thẻ và dòng Hoàn tiền phải cùng thành công hoặc cùng không
+        try {
+            if (refund > 0) addRefund(maHV, refund, expected(maHV).txCount() + 1, now(), "Hủy thẻ, hoàn tiền mặt", null);
+            markCancelled(maHV);
+            conn.commit();
+        } catch (SQLException | RuntimeException e) {
+            conn.rollback();
+            throw e;
+        } finally {
+            conn.setAutoCommit(true);
+        }
+    }
+
+    /** Ghi giao dịch Hoàn tiền. Không có chữ ký vì hủy thẻ không cần thẻ; theSo = null: thẻ hiện tại của hội viên. */
+    private void addRefund(String maHV, long amount, long txCount, String time, String note, Integer theSo) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                INSERT INTO transactions (ma_hv, loai, so_tien, so_du_sau, so_giao_dich, noi_dung, nonce, chu_ky, hop_le,
+                    thoi_gian, the_so)
+                VALUES (?, ?, ?, 0, ?, ?, ?, ?, 0, ?, COALESCE(?, (SELECT the_so FROM members WHERE ma_hv = ?)))""")) {
+            ps.setString(1, maHV);
+            ps.setString(2, REFUND);
+            ps.setLong(3, amount);
+            ps.setLong(4, txCount);
+            ps.setString(5, note);
+            ps.setBytes(6, new byte[0]);
+            ps.setBytes(7, new byte[0]);
+            ps.setString(8, time);
+            ps.setObject(9, theSo, java.sql.Types.INTEGER);
+            ps.setString(10, maHV);
+            ps.executeUpdate();
+        }
+    }
+
+    /**
+     * Bản cũ hủy thẻ chỉ ghi nhật ký "Hoàn số dư ...", không ghi giao dịch: bổ sung dòng Hoàn tiền còn thiếu từ nhật ký.
+     * Mỗi hội viên: thiếu bao nhiêu dòng so với nhật ký thì bổ sung bấy nhiêu lần hủy đầu tiên, nên mở lại nhiều lần không ghi trùng.
+     */
+    private void backfillRefunds() throws SQLException {
+        record Old(String maHV, String time, long amount) {
+        }
+        java.util.Map<String, List<Old>> byMember = new java.util.LinkedHashMap<>();
+        java.util.regex.Pattern p = java.util.regex.Pattern.compile("^Hoàn số dư ([\\d.]+) VNĐ");
+        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery(
+                "SELECT ma_hv, thoi_gian, chi_tiet FROM logs WHERE hanh_dong = 'Hủy thẻ' ORDER BY id")) {
+            while (rs.next()) {
+                java.util.regex.Matcher m = p.matcher(String.valueOf(rs.getString(3)));
+                long amount = m.find() ? Long.parseLong(m.group(1).replace(".", "")) / 1000 : 0;
+                if (amount > 0) byMember.computeIfAbsent(rs.getString(1), k -> new ArrayList<>()).add(new Old(rs.getString(1), rs.getString(2), amount));
+            }
+        }
+        for (List<Old> olds : byMember.values()) {
+            String maHV = olds.get(0).maHV();
+            long have = longQuery("SELECT COUNT(*) FROM transactions WHERE loai = ? AND ma_hv = ?", REFUND, maHV);
+            for (Old o : olds.subList(0, (int) Math.max(0, olds.size() - have))) {
+                LocalDateTime at = LocalDateTime.parse(o.time(), TIME);
+                int theSo = 1;
+                long txCount = 0;
+                try (PreparedStatement ps = conn.prepareStatement(
+                        "SELECT thoi_gian, the_so, so_giao_dich FROM transactions WHERE ma_hv = ? AND loai <> ? ORDER BY id")) {
+                    ps.setString(1, maHV);
+                    ps.setString(2, REFUND);
+                    try (ResultSet rs = ps.executeQuery()) {
+                        while (rs.next() && !LocalDateTime.parse(rs.getString(1), TIME).isAfter(at)) {   // giao dịch cuối trước lúc hủy
+                            theSo = rs.getInt(2);
+                            txCount = rs.getLong(3);
+                        }
+                    }
+                }
+                addRefund(maHV, o.amount(), txCount + 1, o.time(), "Hủy thẻ, hoàn tiền mặt (bổ sung từ nhật ký)", theSo);
+            }
+        }
+    }
+
+    private void markCancelled(String maHV) throws SQLException {
         if (ACTIVE.equals(memberStatus(maHV))) disableCard(maHV, CANCELLED);
         try (PreparedStatement ps = conn.prepareStatement(
                 "UPDATE members SET trang_thai = ?, goi_tap = '', han_goi = '' WHERE ma_hv = ?")) {
@@ -752,6 +829,8 @@ public class Database implements AutoCloseable {
                             rs.getString("noi_dung"), rs.getInt("hop_le") == 1, rs.getString("thoi_gian")));
                 }
             }
+            // Dòng Hoàn tiền bổ sung từ nhật ký có id lớn nhưng xảy ra trước: xếp theo thời gian, cùng giây thì giữ thứ tự id
+            list.sort(java.util.Comparator.comparing((Transaction t) -> LocalDateTime.parse(t.time(), TIME)).reversed());
             return list;
         }
     }
@@ -805,11 +884,16 @@ public class Database implements AutoCloseable {
             ps.setString(1, maHV);
             try (ResultSet rs = ps.executeQuery()) {
                 if (!rs.next()) return null;
-                String out = rs.getString(3);
-                return new Visit(rs.getLong(1), LocalDateTime.parse(rs.getString(2), TIME),
-                        out == null || out.equals(CLOSED) ? null : LocalDateTime.parse(out, TIME), out != null);
+                return visit(rs);
             }
         }
+    }
+
+    /** Đọc lượt tập từ 3 cột đầu: id, thoi_gian, ra_luc. */
+    private static Visit visit(ResultSet rs) throws SQLException {
+        String out = rs.getString(3);
+        return new Visit(rs.getLong(1), LocalDateTime.parse(rs.getString(2), TIME),
+                out == null || out.equals(CLOSED) ? null : LocalDateTime.parse(out, TIME), out != null);
     }
 
     /** Check-out lượt tập; time = null thì đóng tự động (quên check-out). */
@@ -821,16 +905,32 @@ public class Database implements AutoCloseable {
         }
     }
 
+    /** Một dòng trong lịch sử ra vào: lượt tập kèm hội viên; inside: đang trong phòng (chưa check-out, chưa quá giờ). */
+    public record VisitRow(String maHV, String hoTen, String sdt, String goiTap, Visit visit, boolean inside) {
+    }
+
+    /** Các lượt ra vào của ngày day, lượt mới nhất trước. */
+    public List<VisitRow> visits(LocalDate day, LocalDateTime now, int maxHours) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                SELECT c.id, c.thoi_gian, c.ra_luc, m.ma_hv, m.ho_ten, m.sdt, m.goi_tap
+                FROM checkins c JOIN members m ON m.ma_hv = c.ma_hv WHERE c.thoi_gian LIKE ? ORDER BY c.id DESC""")) {
+            ps.setString(1, day.format(DATE) + "%");
+            List<VisitRow> list = new ArrayList<>();
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    Visit v = visit(rs);
+                    boolean inside = !v.closed() && !v.in().isAfter(now) && v.in().isAfter(now.minusHours(maxHours))
+                            && v.in().toLocalDate().equals(now.toLocalDate());
+                    list.add(new VisitRow(rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), v, inside));
+                }
+            }
+            return list;
+        }
+    }
+
     /** Số người đang trong phòng: lượt chưa check-out, vào trong vòng maxHours giờ trước now. */
     public int inside(LocalDateTime now, int maxHours) throws SQLException {
-        int n = 0;
-        try (Statement st = conn.createStatement(); ResultSet rs = st.executeQuery("SELECT thoi_gian FROM checkins WHERE ra_luc IS NULL")) {
-            while (rs.next()) {
-                LocalDateTime in = LocalDateTime.parse(rs.getString(1), TIME);
-                if (!in.isAfter(now) && in.isAfter(now.minusHours(maxHours)) && in.toLocalDate().equals(now.toLocalDate())) n++;
-            }
-        }
-        return n;
+        return (int) visits(now.toLocalDate(), now, maxHours).stream().filter(VisitRow::inside).count();
     }
 
     /** Mã hội viên kế tiếp: HV + (số lớn nhất trong các mã dạng HV<số>, không phân biệt hoa thường) + 1, đệm 3 chữ số. */
@@ -921,7 +1021,8 @@ public class Database implements AutoCloseable {
         String day = today.format(DATE);                 // dd/MM/yyyy
         String month = "__/" + day.substring(3) + "%";   // __/MM/yyyy%
         return new Stats(total, active, expired, total - active - expired, lost, broken, expiringWithin(7, today).size(),
-                longQuery("SELECT COALESCE(SUM(so_tien), 0) FROM transactions WHERE loai = ? AND thoi_gian LIKE ?", TOPUP, month),
+                longQuery("SELECT COALESCE(SUM(CASE WHEN loai = ? THEN so_tien ELSE -so_tien END), 0) FROM transactions"
+                        + " WHERE loai IN (?, ?) AND thoi_gian LIKE ?", TOPUP, TOPUP, REFUND, month),
                 (int) longQuery("SELECT COUNT(*) FROM checkins WHERE thoi_gian LIKE ?", day + "%"),
                 (int) longQuery("SELECT COUNT(*) FROM logs WHERE canh_bao = 1 AND thoi_gian LIKE ?", day + "%"),
                 today.equals(LocalDate.now()) ? inside(LocalDateTime.now(), MemberService.MAX_STAY_HOURS) : 0);
@@ -943,8 +1044,8 @@ public class Database implements AutoCloseable {
         String now = now();
         VirtualCard vc = new VirtualCard(id, label, now);
         try (PreparedStatement ps = conn.prepareStatement("""
-                INSERT INTO virtual_cards (id, label, ma_hv, state, pin_tries, admin_tries, balance, tx_count, created_at)
-                VALUES (?, ?, NULL, 0, 3, 3, 0, 0, ?)""")) {
+                INSERT INTO virtual_cards (id, label, ma_hv, state, admin_tries, balance, tx_count, created_at)
+                VALUES (?, ?, NULL, 0, 3, 0, 0, ?)""")) {
             ps.setString(1, vc.id);
             ps.setString(2, vc.label);
             ps.setString(3, vc.createdAt);
@@ -1015,7 +1116,7 @@ public class Database implements AutoCloseable {
     public void saveVirtualCard(VirtualCard vc) throws SQLException {
         try (PreparedStatement ps = conn.prepareStatement("""
                 UPDATE virtual_cards
-                SET label = ?, ma_hv = ?, state = ?, pin_tries = ?, admin_tries = ?,
+                SET label = ?, ma_hv = ?, state = ?, pin_left = ?, admin_tries = ?,
                     user_pin_hash = ?, admin_pin_hash = ?, info_bytes = ?, photo_bytes = ?,
                     balance = ?, tx_count = ?, rsa_pub = ?, rsa_priv = ?, ma_the = ?, must_change = ?
                 WHERE id = ?""")) {
@@ -1050,7 +1151,7 @@ public class Database implements AutoCloseable {
         VirtualCard vc = new VirtualCard(rs.getString("id"), rs.getString("label"), rs.getString("created_at"));
         vc.maHV = rs.getString("ma_hv");
         vc.state = rs.getInt("state");
-        vc.pinTries = rs.getInt("pin_tries");
+        vc.pinTries = rs.getInt("pin_left");
         vc.adminTries = rs.getInt("admin_tries");
         vc.userPinHash = rs.getBytes("user_pin_hash");
         vc.adminPinHash = rs.getBytes("admin_pin_hash");

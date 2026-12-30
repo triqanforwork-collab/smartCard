@@ -102,14 +102,23 @@ public class HistoryForm extends javax.swing.JPanel {
         javax.swing.table.DefaultTableModel m = model("Thời gian", "Mã HV", "Loại", "Số tiền (VNĐ)", "Số dư sau (VNĐ)", "GD số", "Nội dung", "Chữ ký");
         try {
             for (Database.Transaction t : app.db.transactions(all ? "" : app.member.maHV)) {
-                m.addRow(new Object[]{t.time(), t.maHV(), t.type(), gym.desktop.Money.group(t.amount()), gym.desktop.Money.group(t.balanceAfter()), t.txCount(), t.note(),
-                        t.verified() ? "Hợp lệ" : "Sai"});
+                m.addRow(new Object[]{t.time(), t.maHV(), t.type(), sign(t.type()) + gym.desktop.Money.group(t.amount()), gym.desktop.Money.group(t.balanceAfter()), t.txCount(), t.note(),
+                        t.type().equals(Database.REFUND) ? "Không có" : t.verified() ? "Hợp lệ" : "Sai"});
             }
         } catch (Exception e) {
             app.error(e);
         }
         tblHistory.setModel(m);
     }//GEN-LAST:event_formComponentShown
+
+    /** Tiền vào thẻ "+" (xanh), tiền ra khỏi thẻ "−" (đỏ); chuyển số dư sang thẻ mới không phải tiền vào hay ra nên không có dấu. */
+    private static String sign(String type) {
+        return switch (type) {
+            case Database.TOPUP -> "+";
+            case Database.PAY, Database.REFUND -> "−";
+            default -> "";
+        };
+    }
 
     private void btnBackActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnBackActionPerformed
         app.go(app.member != null ? MainFrame.INFO : MainFrame.ADMIN_HOME);

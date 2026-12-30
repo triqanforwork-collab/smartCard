@@ -14,12 +14,47 @@ import javax.swing.JOptionPane;
  */
 public class PinForm extends javax.swing.JPanel {
     private final MainFrame app;
+    /** Đếm ngược trên nút Xác nhận khi thẻ tạm khóa PIN; waitUntil theo System.nanoTime. */
+    private final javax.swing.Timer waitTimer = new javax.swing.Timer(250, e -> showWait());
+    private long waitUntil;
 
     public PinForm(MainFrame app) {
         this.app = app;
         initComponents();
         setName(MainFrame.PIN);
         gym.desktop.Ui.primary(btnXacNhan);
+        addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override
+            public void componentShown(java.awt.event.ComponentEvent e) {
+                startWait();   // rút thẻ rồi cắm lại vẫn phải chờ hết giờ
+            }
+
+            @Override
+            public void componentHidden(java.awt.event.ComponentEvent e) {
+                waitTimer.stop();
+            }
+        });
+    }
+
+    /** Hỏi thẻ còn phải chờ bao lâu, rồi khóa nút Xác nhận tới khi hết giờ. */
+    private void startWait() {
+        long seconds = 0;
+        try {
+            if (app.card.isConnected()) seconds = app.card.pinWaitSeconds();
+        } catch (Exception e) {
+            // Thẻ vừa bị rút: bấm Xác nhận sẽ báo lỗi cụ thể
+        }
+        waitUntil = System.nanoTime() + seconds * 1_000_000_000L;
+        waitTimer.start();
+        showWait();
+    }
+
+    private void showWait() {
+        long left = (waitUntil - System.nanoTime() + 999_999_999L) / 1_000_000_000L;
+        btnXacNhan.setEnabled(left <= 0);
+        txtPin.setEnabled(left <= 0);
+        btnXacNhan.setText(left > 0 ? "Thử lại sau " + left + " giây" : "Xác nhận");
+        if (left <= 0) waitTimer.stop();
     }
 
     /** This method is called from within the constructor to
@@ -120,7 +155,8 @@ public class PinForm extends javax.swing.JPanel {
             }
             app.go(MainFrame.INFO);
         } catch (gym.desktop.CardService.CardError e) {
-            // Thẻ khóa PIN: mở khóa / đặt lại PIN là việc của nhân viên quầy (Quản trị → Mở khóa thẻ)
+            startWait();
+            // Thẻ khóa cứng (sai 9 lần liên tiếp): mở khóa / đặt lại PIN là việc của nhân viên quầy (Quản trị → Mở khóa thẻ)
             app.error(e.sw == 0x6983 ? new IllegalStateException(e.getMessage()
                     + ".\nVui lòng mang thẻ tới quầy để nhân viên mở khóa.") : e);
             if (!app.card.isConnected()) app.go(MainFrame.CONNECT);

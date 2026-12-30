@@ -15,7 +15,7 @@
 - **CLA = `B0`**. Số nhiều byte ghi theo thứ tự big-endian.
 - **Cần PIN:** phải `VERIFY_PIN` thành công trước, nếu không thẻ trả `6982`.
 - Rút thẻ hoặc chọn applet khác thì thẻ quên trạng thái đã nhập PIN và xoá khoá AES khỏi RAM.
-- **PIN người dùng** và **PIN Admin** đều là chữ số ASCII dài 4–8 ký tự (PIN `1234` = `31 32 33 34`). Sai 3 lần thì PIN đó bị khoá.
+- **PIN người dùng** và **PIN Admin** đều là chữ số ASCII dài 4–8 ký tự (PIN `1234` = `31 32 33 34`). PIN Admin sai 3 lần, PIN người dùng sai 9 lần liên tiếp thì PIN đó bị khoá. Thẻ không có đồng hồ, nên việc chờ 1 phút sau mỗi 3 lần sai PIN người dùng do phần mềm quầy (`CardService`) thực hiện.
 
 ## Danh sách lệnh
 
@@ -36,7 +36,7 @@
 - **Phải đổi PIN** (byte thứ 3 của GET_STATUS): `01` khi PIN hiện tại do quầy đặt (sau INIT và RESET_PIN), `00` sau khi hội viên CHANGE_PIN. Đang là `01` thì thẻ từ chối PAY và UPDATE_INFO (`6911`). Vẫn cho GET_INFO (đăng nhập cần), SET_PHOTO (lúc phát hành) và TOPUP (đã có PIN Admin, cần khi chuyển số dư sang thẻ cấp lại).
 - **Mã thẻ** (Card ID): 1–20 ký tự ASCII, phần mềm đặt theo dạng `GYM-yyyyMMdd-000001` (đơn vị cấp – ngày cấp – số thứ tự cấp, chạy liên tục). Ghi một lần lúc INIT, không có lệnh sửa. Mã hội viên đi theo người, mã thẻ đi theo tấm thẻ: cấp lại thẻ thì có mã mới.
 - **CHANGE_PIN:** PIN mới phải khác PIN cũ, giống thì trả `6A80` và không trừ lượt thử.
-- **UNBLOCK:** Admin mở khoá, PIN người dùng giữ nguyên, số lần thử về lại 3.
+- **UNBLOCK:** Admin mở khoá, PIN người dùng giữ nguyên, số lần thử về lại 9.
 - **RESET_PIN:** hội viên quên PIN. Admin đặt PIN mới; thông tin, ảnh và số dư vẫn còn nguyên (xem phần mã hoá).
 - **CHANGE_ADMIN_PIN:** đổi PIN Admin của thẻ (khi phòng gym đổi PIN Admin chung). PIN hội viên và dữ liệu giữ nguyên.
 - Phần mềm giữ bản băm PBKDF2 của PIN Admin chung (theo phiên bản) và kiểm tra trước khi gửi lệnh có PIN Admin, nên nhập sai trên phần mềm không làm thẻ mất lượt thử. PIN Admin bị khoá (sai 3 lần gửi thẳng tới thẻ) thì không gỡ được: Admin đổi thẻ mới cho hội viên.
@@ -137,6 +137,6 @@ Trạng thái thẻ ảo lưu trong bảng `virtual_cards` của CSDL (PIN chỉ
 
 ```
 /select 47594D4341524401      -> 90 00
-/send B001000000              -> 00 03 00 90 00   (thẻ trắng, còn 3 lần thử, chưa có PIN để đổi)
+/send B001000000              -> 00 09 00 90 00   (thẻ trắng, còn 9 lần thử, chưa có PIN để đổi)
 /send B002000000              -> 69 85            (chưa có mã thẻ; sau khi phát hành trả mã dạng GYM-20261216-000001)
 ```

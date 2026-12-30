@@ -12,7 +12,7 @@ import java.util.Arrays;
 
 /**
  * Mô phỏng một thẻ thông minh Java Card lưu bền vững trong CSDL (bảng virtual_cards).
- * Thực thi đúng giao thức APDU của GymApplet (PIN, khóa 3 lần, RSA-1024, ví, ảnh).
+ * Thực thi đúng giao thức APDU của GymApplet (PIN, khóa cứng sau 9 lần sai, RSA-1024, ví, ảnh).
  * PIN chỉ lưu dạng băm PBKDF2; thông tin, ảnh và khóa riêng RSA của thẻ ảo không được mã hóa như trên thẻ thật.
  */
 public class VirtualCard {
@@ -20,7 +20,7 @@ public class VirtualCard {
     public String label;
     public String maHV;
     public int state;
-    public int pinTries = 3;
+    public int pinTries = CardService.USER_PIN_LIMIT;
     public int adminTries = 3;
     /** Bản băm PIN hội viên và PIN Admin, xem Database.hashPin. */
     byte[] userPinHash, adminPinHash;
@@ -49,7 +49,7 @@ public class VirtualCard {
     void setUserPin(String pin, boolean byDesk) {
         userPinHash = Database.hashPin(pin);
         mustChangePin = byDesk;
-        pinTries = 3;
+        pinTries = CardService.USER_PIN_LIMIT;
         state = CardService.STATE_READY;
     }
 
@@ -185,7 +185,7 @@ public class VirtualCard {
         String adm = ascii(d, 0, d.length);
         checkPinFormat(adm);
         checkAdminPin(adm, db);
-        pinTries = 3;
+        pinTries = CardService.USER_PIN_LIMIT;
         state = CardService.STATE_READY;
         db.saveVirtualCard(this);
     }
@@ -364,7 +364,7 @@ public class VirtualCard {
             db.saveVirtualCard(this);
             throw error(pinTries == 0 ? 0x6983 : (0x63C0 | pinTries));
         }
-        pinTries = 3;
+        pinTries = CardService.USER_PIN_LIMIT;
         state = CardService.STATE_READY;
         db.saveVirtualCard(this);
     }

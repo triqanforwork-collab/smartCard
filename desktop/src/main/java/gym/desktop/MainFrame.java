@@ -56,6 +56,7 @@ public class MainFrame extends JFrame {
     public String pinToChange;
 
     private final AdminHomeForm adminHome;
+    private final LogsForm logs;
     /** Khay thẻ bên phải; nội dung theo đầu đọc đang chọn (activeReader). */
     public final CardDockPanel dock;
 
@@ -75,10 +76,11 @@ public class MainFrame extends JFrame {
 
         // Mỗi màn là một JPanel Form (kéo thả), tự gọi setName(tên màn) trong constructor (xem PinForm).
         adminHome = new AdminHomeForm(this);
+        logs = new LogsForm(this);
         JPanel[] screens = {new ConnectForm(this), new PinForm(this), new InitCardForm(this),
                 new InfoForm(this), new EditInfoForm(this), new ChangePinForm(this), new TopUpForm(this),
                 new PayForm(this), new HistoryForm(this), new AdminLoginForm(this), new AdminRegisterForm(this),
-                adminHome, new CheckInForm(this), new LogsForm(this), new PackagesForm(this),
+                adminHome, new CheckInForm(this), logs, new PackagesForm(this),
                 new AdminPasswordForm(this), new AdminPinForm(this)};
         for (JPanel s : screens) root.add(s, s.getName());
 
@@ -91,6 +93,7 @@ public class MainFrame extends JFrame {
                 String time = sec % 60 == 0 ? sec / 60 + " phút" : sec + " giây";
                 db.log(null, "Tự đăng xuất Admin", "Không thao tác " + time, false);
                 setAdmin(null);
+                for (Window w : getOwnedWindows()) if (w instanceof VisitsDialog) w.dispose();   // không để lộ danh sách hội viên
                 if (ADMIN_SCREENS.contains(screen)) go(CONNECT);
                 JOptionPane.showMessageDialog(this, "Đã tự đăng xuất Admin do không thao tác " + time + ".");
             }
@@ -139,6 +142,12 @@ public class MainFrame extends JFrame {
         card.disconnect();
         if (virtualCards != null && virtualCards.hasCard()) virtualCards.eject();
         go(CONNECT);
+    }
+
+    /** Mở màn Nhật ký với bộ lọc chọn sẵn (LogsForm.ALL, WARNINGS_TODAY...). */
+    public void showLogs(int filter) {
+        logs.showFilter(filter);
+        go(LOGS);
     }
 
     /** Dữ liệu hội viên vừa đổi ngay trên màn Quản trị: nạp lại số liệu và danh sách. */

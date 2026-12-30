@@ -61,11 +61,12 @@ public final class Ui {
 
     static Color statusColor(String s) {
         return switch (s) {
-            case "Còn hạn", "Hoạt động", "Đang bán" -> GREEN;
+            case "Còn hạn", "Hoạt động", "Đang bán", "Đang trong phòng" -> GREEN;
             case "Hết hạn", "Đã báo mất", "Đã hủy", "CẢNH BÁO" -> RED;
-            case "Thẻ hỏng" -> ORANGE;
+            case "Thẻ hỏng", "Quên check-out" -> ORANGE;
             case "Chưa có gói", "Ngừng bán" -> GRAY;
-            default -> s.startsWith("Sắp hết") ? ORANGE : null;
+            // Số tiền có dấu: tiền vào xanh, tiền ra đỏ
+            default -> s.startsWith("Sắp hết") ? ORANGE : s.matches("\\+[\\d.]+") ? GREEN : s.matches("−[\\d.]+") ? RED : null;
         };
     }
 }

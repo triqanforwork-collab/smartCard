@@ -66,11 +66,11 @@ Nút **VNPay Sandbox** dùng cổng thử nghiệm thật của VNPay; lần đ�
 
 | Lệnh (chạy trong `gym-card`) | Kết quả |
 |---|---|
-| `java tools/AppletTest.java` | 131/131, 17 lệnh APDU (cần thẻ trắng JCIDE) |
-| `java -cp "%CP%" tools/ScenarioTest.java` | 77 phép thử, kịch bản đầy đủ qua các lớp dịch vụ (cần thẻ trắng JCIDE) |
+| `java tools/AppletTest.java` | 132/132, 17 lệnh APDU (cần thẻ trắng JCIDE) |
+| `java -cp "%CP%" tools/ScenarioTest.java` | 82 phép thử, kịch bản đầy đủ qua các lớp dịch vụ (cần thẻ trắng JCIDE) |
 | `java -cp "%CP%" tools/ScenarioTest.java reissue` | 10/10, cấp lại thẻ (bấm Run lại trong JCIDE trước) |
-| `java -cp "%CP%" tools/DbCheck.java [url user mật_khẩu]` | 33/33, lớp CSDL, không cần thẻ; có url thì chạy trên MySQL (tên CSDL phải chứa `test`) |
-| `java -cp "%CP%" tools/VirtualCardTest.java` | 48/48, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
+| `java -cp "%CP%" tools/DbCheck.java [url user mật_khẩu]` | 34/34, lớp CSDL, không cần thẻ; có url thì chạy trên MySQL (tên CSDL phải chứa `test`) |
+| `java -cp "%CP%" tools/VirtualCardTest.java` | 54/54, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
 | `java tools/FakeCard.java HV001 "Lê Văn An" 1234` | tạo thẻ giả để demo phát hiện thẻ giả |
 
 `%CP%` (sau khi build trong NetBeans):
@@ -87,7 +87,7 @@ set CP=desktop/target/classes;%M%/org/xerial/sqlite-jdbc/3.46.1.0/sqlite-jdbc-3.
   PIN và PIN Admin của thẻ ảo chỉ lưu dạng băm PBKDF2 (salt riêng, 100 000 vòng), nhưng thông tin, ảnh và khóa riêng RSA của thẻ ảo
   vẫn nằm dạng rõ trong bảng `virtual_cards`. Thẻ ảo vì vậy không có tính chống nhân bản và bảo vệ khóa như thẻ thật.
 - **PIN ngắn:** PIN 4 chữ số chỉ có 10 000 khả năng. Ai lấy được bản băm trong CSDL vẫn dò ra PIN trong vài phút; trên thẻ thật thì
-  `OwnerPIN` khóa sau 3 lần sai nên không dò được. PBKDF2 trên thẻ chạy 100 vòng (hằng `KDF_ITER`), chưa đo trên thẻ vật lý.
+  `OwnerPIN` khóa cứng sau 9 lần sai liên tiếp nên không dò được. Phần mềm quầy bắt chờ 1 phút sau mỗi 3 lần sai (thẻ không có đồng hồ nên không tự tính giờ được). PBKDF2 trên thẻ chạy 100 vòng (hằng `KDF_ITER`), chưa đo trên thẻ vật lý.
 - **Nạp tiền QR là sandbox mô phỏng:** trang thanh toán có nút "Xác nhận thanh toán" không đi kèm tiền thật; web server mở cổng 8888
   cho cả mạng LAN để điện thoại quét được; PIN Admin cho lệnh nạp tiền lấy từ phiên làm việc (nhân viên nhập một lần, chỉ giữ trong RAM) để hội viên tự nạp.
   VNPay Sandbox chỉ xác nhận qua URL trả về trên máy quầy (127.0.0.1), chưa có IPN server-to-server.

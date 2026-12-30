@@ -4,7 +4,7 @@ import gym.desktop.Database;
 import gym.desktop.MainFrame;
 import java.time.LocalDate;
 
-/** Màn chính của Admin: số liệu thống kê (bấm ô để lọc), danh sách hội viên, và lối vào các chức năng quản trị. */
+/** Màn chính của Admin: số liệu thống kê (bấm ô để lọc hoặc xem chi tiết), danh sách hội viên, và lối vào các chức năng quản trị. */
 public class AdminHomeForm extends javax.swing.JPanel {
     private final MainFrame app;
     private final MembersForm members;
@@ -16,23 +16,33 @@ public class AdminHomeForm extends javax.swing.JPanel {
         members = new MembersForm(app);
         pnlMembers.add(members, java.awt.BorderLayout.CENTER);
         styleTiles();
-        filterOnClick(tileMembers, MembersForm.ALL);
-        filterOnClick(tileWaiting, MembersForm.WAITING);
-        filterOnClick(tileExpiring, MembersForm.EXPIRING);
+        String filter = "Bấm để lọc danh sách bên dưới";
+        onClick(tileMembers, filter, () -> members.showFilter(MembersForm.ALL));
+        onClick(tileWaiting, filter, () -> members.showFilter(MembersForm.WAITING));
+        onClick(tileExpiring, filter, () -> members.showFilter(MembersForm.EXPIRING));
+        onClick(tileCheckIns, "Bấm để xem lịch sử ra vào", () -> showVisits(false));
+        onClick(tileInside, "Bấm để xem ai đang trong phòng", () -> showVisits(true));
+        onClick(tileWarnings, "Bấm để xem các cảnh báo hôm nay", () -> app.showLogs(LogsForm.WARNINGS_TODAY));
     }
 
-    /** Bấm ô số liệu thì danh sách bên dưới lọc đúng những hội viên đó. */
-    private void filterOnClick(javax.swing.JPanel tile, int filter) {
+    private void showVisits(boolean insideOnly) {
+        new VisitsDialog(app, insideOnly).setVisible(true);
+        reload();   // qua giờ hoặc qua ngày trong lúc xem thì số trên ô cũng đổi
+    }
+
+    /** Bấm ô số liệu (cả nhãn và số trong ô) thì chạy action. */
+    private static void onClick(javax.swing.JPanel tile, String tip, Runnable action) {
         java.awt.event.MouseAdapter click = new java.awt.event.MouseAdapter() {
             @Override
             public void mouseClicked(java.awt.event.MouseEvent e) {
-                members.showFilter(filter);
+                action.run();
             }
         };
         tile.addMouseListener(click);
         for (java.awt.Component c : tile.getComponents()) c.addMouseListener(click);   // nhãn và số che gần hết ô
         for (java.awt.Component c : tile.getComponents()) c.setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
-        tile.setToolTipText("Bấm để lọc danh sách bên dưới");
+        tile.setToolTipText(tip);
+        for (java.awt.Component c : tile.getComponents()) ((javax.swing.JComponent) c).setToolTipText(tip);
     }
 
     /** Ô thống kê: nền trắng bo góc, nhãn xám nhỏ, số to đậm. */
@@ -56,7 +66,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
             t.setPreferredSize(new java.awt.Dimension(150, h));
             t.setMinimumSize(new java.awt.Dimension(100, h));
         }
-        txtTopUp.setForeground(new java.awt.Color(0x0E7C66));
+        txtTopUp.setToolTipText("Tiền nạp trừ tiền hoàn khi hủy thẻ trong tháng");
     }
 
     /** This method is called from within the constructor to
@@ -156,7 +166,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
 
         tileTopUp.setLayout(new java.awt.BorderLayout());
 
-        lblTopUp.setText("Tiền nạp tháng này");
+        lblTopUp.setText("Thực thu tháng này");
         tileTopUp.add(lblTopUp, java.awt.BorderLayout.PAGE_START);
 
         txtTopUp.setEditable(false);
@@ -305,7 +315,8 @@ public class AdminHomeForm extends javax.swing.JPanel {
             txtMembers.setText(s.members() + "  (" + s.active() + " / " + s.expired() + " / " + s.noPackage() + ")");
             txtWaiting.setText((s.lostCards() + s.brokenCards()) + "  (" + s.lostCards() + " / " + s.brokenCards() + ")");
             txtExpiring.setText(String.valueOf(s.expiringSoon()));
-            txtTopUp.setText(gym.desktop.Money.vnd(s.topUpThisMonth()));
+            txtTopUp.setText(gym.desktop.Money.vnd(s.netThisMonth()));
+            txtTopUp.setForeground(s.netThisMonth() < 0 ? gym.desktop.Ui.RED : new java.awt.Color(0x0E7C66));
             txtCheckIns.setText(String.valueOf(s.checkInsToday()));
             txtInside.setText(s.inside() + " người");
             txtWarnings.setText(String.valueOf(s.warningsToday()));
@@ -336,7 +347,7 @@ public class AdminHomeForm extends javax.swing.JPanel {
     }//GEN-LAST:event_btnAdminPinActionPerformed
 
     private void btnLogsActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnLogsActionPerformed
-        app.go(MainFrame.LOGS);
+        app.showLogs(LogsForm.ALL);
     }//GEN-LAST:event_btnLogsActionPerformed
 
     private void btnPackagesActionPerformed(java.awt.event.ActionEvent evt) {//GEN-FIRST:event_btnPackagesActionPerformed

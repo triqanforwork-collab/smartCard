@@ -15,6 +15,7 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -114,8 +115,28 @@ public class VirtualCardTest {
             card.connect(CardService.VIRTUAL_READER);
             expectError("Sai PIN lần 1", () -> members.login("0000"), "");
             expectError("Sai PIN lần 2", () -> members.login("0000"), "");
-            expectError("Sai PIN lần 3 thì thẻ bị khóa", () -> members.login("0000"), "");
-            check("Thẻ ảo ở trạng thái bị khóa", card.getStatus().blocked());
+            System.setProperty("gym.pinWaitMs", "1500");   // thay cho 1 phút, để chạy thử nhanh
+            expectError("Sai PIN lần 3 thì thẻ tạm khóa", () -> members.login("0000"), "tạm khóa 1 phút");
+            expectError("Đang tạm khóa: PIN đúng cũng phải chờ", () -> members.login("1234"), "Thử lại sau");
+            Thread.sleep(1600);
+            check("Hết giờ chờ: tự đăng nhập lại được, không cần Admin", members.login("1234").maHV.equals("HV001"));
+            for (int i = 1; i <= 3; i++) {
+                try {
+                    members.login("0000");
+                } catch (CardService.CardError ignored) {
+                }
+            }
+            expectError("Lại sai 3 lần: phải chờ một lượt mới", () -> members.login("1234"), "Thử lại sau");
+            Thread.sleep(1600);
+            members.login("1234");
+            System.setProperty("gym.pinWaitMs", "0");
+            for (int i = 1; i <= 9; i++) {
+                try {
+                    members.login("0000");
+                } catch (CardService.CardError ignored) {
+                }
+            }
+            check("Sai 9 lần liên tiếp: thẻ ảo khóa cứng", card.getStatus().blocked());
             members.unblock("87654321", null);
             card.connect(CardService.VIRTUAL_READER);
             check("Admin mở khóa bằng PIN Admin, đăng nhập lại được", members.login("1234").maHV.equals("HV001"));
@@ -149,10 +170,15 @@ public class VirtualCardTest {
             expectError("Hủy thẻ với PIN Admin sai bị từ chối", () -> members.cancel("HV002", "11112222"), "PIN Admin không đúng");
             check("PIN Admin sai thì thẻ vẫn hoạt động", Database.ACTIVE.equals(db.memberStatus("HV002")));
             int total = db.stats(today).members();
+            long net = db.stats(today).netThisMonth();
             check("Hủy thẻ: hoàn đúng số dư 700", members.cancel("HV002", "87654321") == 700);
             check("Sau khi hủy: trạng thái Đã hủy, hết gói, lượt tập đã đóng, vẫn giữ lịch sử giao dịch",
                     Database.CANCELLED.equals(db.memberStatus("HV002")) && Database.expiry(db.member("HV002").hanGoi) == null
-                            && db.lastVisit("HV002").closed() && db.transactions("HV002").size() == 2);
+                            && db.lastVisit("HV002").closed() && db.transactions("HV002").size() == 3);
+            Database.Transaction rf = db.transactions("HV002").get(0);
+            check("Hủy thẻ ghi giao dịch Hoàn tiền 700, số dư sau 0; thực thu tháng giảm đúng 700",
+                    rf.type().equals(Database.REFUND) && rf.amount() == 700 && rf.balanceAfter() == 0 && rf.txCount() == 3
+                            && db.stats(today).netThisMonth() == net - 700);
             check("Hội viên đã hủy không tính vào tổng số hội viên", db.stats(today).members() == total - 1);
             expectError("Hủy lần nữa bị từ chối (không hoàn tiền hai lần)", () -> members.cancel("HV002", "87654321"), "đã hủy thẻ trước đó");
             card.connect(CardService.VIRTUAL_READER);
@@ -173,6 +199,7 @@ public class VirtualCardTest {
         }
 
         oldDatabase();
+        oldRefunds();
 
         System.out.println("== Nạp tiền QR (sandbox cục bộ)");
         QrPaymentServer qr = QrPaymentServer.get();
@@ -201,6 +228,33 @@ public class VirtualCardTest {
 
         System.out.printf("%nKẾT QUẢ: %d đạt, %d không đạt%n", pass, fail);
         System.exit(fail > 0 ? 1 : 0);
+    }
+
+    /** Bản cũ hủy thẻ chỉ ghi nhật ký: mở bằng bản mới thì có thêm dòng Hoàn tiền, mở lần nữa không ghi trùng. */
+    static void oldRefunds() throws Exception {
+        System.out.println("== Bổ sung giao dịch Hoàn tiền cho lần hủy thẻ ở bản cũ");
+        File f = File.createTempFile("gym-refund", ".db");
+        f.deleteOnExit();
+        try (Database db = new Database(f.getPath())) {
+            MemberInfo m = new MemberInfo();
+            m.maHV = "HV001"; m.hoTen = "Hủy Bản Cũ"; m.ngaySinh = "01/01/2000"; m.sdt = "0912345678";
+            java.security.KeyPairGenerator g = java.security.KeyPairGenerator.getInstance("RSA");
+            g.initialize(1024);
+            db.addMember(m, g.generateKeyPair().getPublic(), db.nextCardId(LocalDate.now()));
+            db.addTransaction("HV001", Database.TOPUP, 1000, 1000, 1, "Nạp", new byte[16], new byte[128], true);
+            db.addTransaction("HV001", Database.PAY, 300, 700, 2, "Gói", new byte[16], new byte[128], true);
+            db.log("HV001", "Hủy thẻ", "Hoàn số dư 700.000 VNĐ, dừng Gói 1 tháng (hạn 30/01/2027)", false);
+            db.log("HV001", "Hủy thẻ", "Hoàn số dư 0 VNĐ", false);
+        }
+        for (int i = 1; i <= 2; i++) {
+            try (Database db = new Database(f.getPath())) {
+                List<Database.Transaction> t = db.transactions("HV001");
+                check("Mở lần " + i + ": có đúng 1 dòng Hoàn tiền 700, thực thu còn 300",
+                        t.stream().filter(x -> x.type().equals(Database.REFUND)).count() == 1 && t.size() == 3
+                                && t.stream().anyMatch(x -> x.type().equals(Database.REFUND) && x.amount() == 700 && x.txCount() == 3)
+                                && db.stats(LocalDate.now()).netThisMonth() == 300 && db.expected("HV001").balance() == 0);
+            }
+        }
     }
 
     /** CSDL từ bản cũ còn PIN dạng rõ: mở bằng bản mới thì PIN được băm, hai cột cũ biến mất, thẻ vẫn dùng được. */

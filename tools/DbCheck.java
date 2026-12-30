@@ -81,6 +81,11 @@ public class DbCheck {
             check("Lượt tập vừa ghi đang mở (chưa check-out), có 1 người trong phòng",
                     v != null && !v.closed() && java.time.Duration.between(v.in(), now).abs().toMinutes() < 2
                             && db.lastVisit("HV999") == null && db.inside(now, 6) == 1);
+            java.util.List<Database.VisitRow> rows = db.visits(now.toLocalDate(), now, 6);
+            check("Lịch sử ra vào hôm nay: 1 lượt kèm tên hội viên, đang trong phòng; quá 6 giờ thì không còn tính; hôm qua trống",
+                    rows.size() == 1 && rows.get(0).maHV().equals("HV900") && rows.get(0).hoTen() != null && rows.get(0).inside()
+                            && !db.visits(now.toLocalDate(), now.plusHours(7), 6).get(0).inside()
+                            && db.visits(now.toLocalDate().minusDays(1), now, 6).isEmpty());
             db.checkOut(v.id(), now);
             check("Check-out: lượt tập đóng, ghi giờ ra, trong phòng còn 0 người",
                     db.lastVisit("HV900").closed() && db.lastVisit("HV900").out() != null && db.inside(now, 6) == 0);
@@ -120,7 +125,7 @@ public class DbCheck {
 
             Database.Stats s = db.stats(LocalDate.now());
             check("Thống kê: 1 hội viên, 1 check-in hôm nay, nạp tháng này 500 (" + today + ")",
-                    s.members() == 1 && s.checkInsToday() == 1 && s.topUpThisMonth() == 500 && s.warningsToday() == 1);
+                    s.members() == 1 && s.checkInsToday() == 1 && s.netThisMonth() == 500 && s.warningsToday() == 1);
             check("Sắp hết hạn trong 7 ngày: HV900", db.expiringWithin(7, LocalDate.now()).size() == 1);
 
             db.reportLost("HV900");

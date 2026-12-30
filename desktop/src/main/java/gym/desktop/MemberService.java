@@ -178,7 +178,7 @@ public class MemberService {
             card.unblock(adminPin);
             db.log(maHV, "Mở khóa thẻ", null, false);
             updateVirtual(maHV, vc -> {
-                vc.pinTries = 3;
+                vc.pinTries = CardService.USER_PIN_LIMIT;
                 vc.state = CardService.STATE_READY;
             });
         } catch (CardService.CardError e) {
@@ -244,7 +244,7 @@ public class MemberService {
             throw new IllegalArgumentException(WRONG_ADMIN_PIN);
         }
         long refund = db.expected(maHV).balance();
-        db.cancelMember(maHV);
+        db.cancelMember(maHV, refund);
         boolean hasPackage = Database.expiry(m.hanGoi) != null;
         db.log(maHV, "Hủy thẻ", "Hoàn số dư " + Money.vnd(refund)
                 + (hasPackage ? ", dừng " + m.goiTap + " (hạn " + m.hanGoi + ")" : ""), false);

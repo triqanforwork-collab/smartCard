@@ -6,6 +6,8 @@ import gym.desktop.MainFrame;
 /** Nhật ký hoạt động (500 dòng mới nhất): ai làm gì, lúc nào, có phải cảnh báo bảo mật không. */
 public class LogsForm extends javax.swing.JPanel {
     private final MainFrame app;
+    /** Bộ lọc theo thứ tự trong ô chọn. */
+    public static final int ALL = 0, WARNINGS = 1, WARNINGS_TODAY = 2;
 
     public LogsForm(MainFrame app) {
         this.app = app;
@@ -14,6 +16,7 @@ public class LogsForm extends javax.swing.JPanel {
         gym.desktop.Ui.primary(btnReload); gym.desktop.Ui.styleTable(tblLogs);
         cboFilter.addItem("Tất cả");
         cboFilter.addItem("Chỉ cảnh báo");
+        cboFilter.addItem("Cảnh báo hôm nay");
         cboFilter.addActionListener(e -> load());
     }
 
@@ -130,11 +133,19 @@ public class LogsForm extends javax.swing.JPanel {
         };
     }
 
+    /** Chọn sẵn bộ lọc trước khi mở màn. */
+    public void showFilter(int filter) {
+        cboFilter.setSelectedIndex(filter);
+    }
+
     private void load() {
         if (app.admin == null) return;
         javax.swing.table.DefaultTableModel m = model("Thời gian", "Admin", "Mã HV", "Hoạt động", "Chi tiết", "Mức");
         try {
-            for (Database.LogEntry l : app.db.logs(cboFilter.getSelectedIndex() == 1)) {
+            int filter = cboFilter.getSelectedIndex();
+            String today = java.time.LocalDate.now().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+            for (Database.LogEntry l : app.db.logs(filter != ALL)) {
+                if (filter == WARNINGS_TODAY && !l.time().startsWith(today)) continue;
                 m.addRow(new Object[]{l.time(), l.admin(), l.maHV(), l.action(), l.detail(), l.warning() ? "CẢNH BÁO" : ""});
             }
         } catch (Exception e) {

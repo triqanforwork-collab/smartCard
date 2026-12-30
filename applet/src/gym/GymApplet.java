@@ -50,7 +50,12 @@ public class GymApplet extends Applet {
     static final byte STATE_BLOCKED = (byte) 2;
 
     // ===== Gioi han =====
-    static final byte  PIN_TRY_LIMIT = (byte) 3;
+    static final byte  PIN_TRY_LIMIT = (byte) 3;      // PIN Admin
+    /**
+     * PIN hoi vien: sai lien tiep 9 lan thi the khoa cung, phai co PIN Admin moi mo duoc.
+     * The khong co dong ho nen phan mem quay bat cho 1 phut sau moi 3 lan sai; gioi han nay chan nguoi do PIN khong qua phan mem.
+     */
+    static final byte  USER_PIN_TRY_LIMIT = (byte) 9;
     static final byte  PIN_MIN_LEN   = (byte) 4;
     static final byte  PIN_MAX_LEN   = (byte) 8;
     static final short MAX_CARD_ID   = (short) 20;    // GYM-20261216-000001 = 19 ky tu
@@ -99,7 +104,7 @@ public class GymApplet extends Applet {
     private byte[] tmp;
 
     private GymApplet() {
-        userPin = new OwnerPIN(PIN_TRY_LIMIT, PIN_MAX_LEN);
+        userPin = new OwnerPIN(USER_PIN_TRY_LIMIT, PIN_MAX_LEN);
         adminPin = new OwnerPIN(PIN_TRY_LIMIT, PIN_MAX_LEN);
         cardId = new byte[MAX_CARD_ID];
         userSalt = new byte[16];
@@ -341,7 +346,7 @@ public class GymApplet extends Applet {
         userPin.check(buf, newOff, (byte) newLen); // giu trang thai da nhap PIN
     }
 
-    /** UNBLOCK. Data: [PIN Admin]. Mo khoa PIN nguoi dung, PIN giu nguyen, so lan thu ve 3. */
+    /** UNBLOCK. Data: [PIN Admin]. Mo khoa PIN nguoi dung, PIN giu nguyen, so lan thu ve 9. */
     private void unblock(APDU apdu) {
         requireInitialized();
         short len = apdu.setIncomingAndReceive();
