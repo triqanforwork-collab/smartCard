@@ -24,12 +24,11 @@ public class ConnectForm extends javax.swing.JPanel {
         refresh();
     }
 
-    /** Mỗi lúc chỉ dùng một đầu đọc: chọn đầu đọc khác đầu đọc đa thẻ thì rút thẻ đang cắm ở Khay. */
+    /** Đổi đầu đọc. Đang cắm thẻ ở Khay thì ô chọn bị khóa (xem refresh), nên ở đây Khay luôn trống. */
     private void readerChosen() {
         String r = (String) cboReader.getSelectedItem();
         if (refreshing || r == null) return;
         app.activeReader = r;
-        if (!CardService.VIRTUAL_READER.equals(r) && app.virtualCards != null) app.virtualCards.eject();
         javax.swing.SwingUtilities.invokeLater(this::reload);
     }
 
@@ -202,6 +201,8 @@ public class ConnectForm extends javax.swing.JPanel {
             cboReader.setSelectedItem(prev);
         }
         refreshing = false;
+        // Như đầu đọc thật: phải rút thẻ ở Khay ra mới đổi được đầu đọc. Không khóa theo thẻ JCIDE vì app không rút được thẻ đó.
+        cboReader.setEnabled(app.virtualCards == null || !app.virtualCards.hasCard());
         // Đầu đọc cũ đã mất (JCIDE dừng): theo đầu đọc đang hiện trong ô chọn
         if (cboReader.getSelectedItem() != null) app.activeReader = (String) cboReader.getSelectedItem();
         String s;
@@ -216,6 +217,7 @@ public class ConnectForm extends javax.swing.JPanel {
                     : "Bấm Cắm thẻ ở Khay bên phải (hoặc chọn đầu đọc JCIDE) rồi bấm Kết nối / Check-in.";
         }
         java.util.List<String> lines = new java.util.ArrayList<>(java.util.List.of(s));
+        if (!cboReader.isEnabled()) lines.add("Muốn đổi đầu đọc: bấm Rút thẻ ở Khay bên phải trước.");
         if (app.admin != null) lines.add("Admin đang đăng nhập: " + app.admin);
         if (app.reissue != null) lines.add("Đang cấp lại thẻ cho " + app.reissue.maHV + ": cắm thẻ trắng rồi bấm Kết nối.");
         // Mỗi ý một dòng: một dòng dài không xuống dòng sẽ đẩy các nút bên dưới ra ngoài màn hình
