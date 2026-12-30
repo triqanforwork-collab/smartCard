@@ -70,7 +70,7 @@ Nút **VNPay Sandbox** dùng cổng thử nghiệm thật của VNPay; lần đ�
 | `java -cp "%CP%" tools/ScenarioTest.java` | 82 phép thử, kịch bản đầy đủ qua các lớp dịch vụ (cần thẻ trắng JCIDE) |
 | `java -cp "%CP%" tools/ScenarioTest.java reissue` | 10/10, cấp lại thẻ (bấm Run lại trong JCIDE trước) |
 | `java -cp "%CP%" tools/DbCheck.java [url user mật_khẩu]` | 36/36, lớp CSDL, không cần thẻ; có url thì chạy trên MySQL (tên CSDL phải chứa `test`) |
-| `java -cp "%CP%" tools/VirtualCardTest.java` | 55/55, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
+| `java -cp "%CP%" tools/VirtualCardTest.java` | 61/61, khay đa thẻ ảo, quy tắc đăng ký gói, hủy thẻ, chặn cấp lại / hủy khi giao dịch trong CSDL bị sửa, nâng cấp CSDL bản cũ, nạp tiền QR sandbox, chữ ký VNPay; không cần JCIDE |
 | `java tools/FakeCard.java HV001 "Lê Văn An" 1234` | tạo thẻ giả để demo phát hiện thẻ giả |
 
 `%CP%` (sau khi build trong NetBeans):

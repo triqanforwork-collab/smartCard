@@ -179,6 +179,9 @@ public class ScenarioTest {
             check("D05: thẻ bị cộng 100 mà CSDL không ghi nhận nên đối chiếu báo lệch", diff != null && diff.contains("khác với CSDL"));
             db.addTransaction("HV100", Database.TOPUP, 1, 1200, 99, "giả lập giao dịch số 99 đã ghi", new byte[16], new byte[128], true);
             expectError("Số thứ tự giao dịch không lớn hơn số đã ghi bị coi là gửi lại", () -> wallet.topUp("HV100", 100, "87654321", null), "gửi lại");
+            try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + dbFile.getPath())) {   // dòng giả không có chữ ký thật, để lại thì lượt 2 bị chặn
+                c.createStatement().executeUpdate("DELETE FROM transactions WHERE ma_hv = 'HV100' AND so_giao_dich = 99");
+            }
 
             section("G04, A09. Tài khoản Admin, nạp tiền đòi PIN Admin");
             check("CSDL mới chưa có tài khoản Admin", !db.hasAdmin());

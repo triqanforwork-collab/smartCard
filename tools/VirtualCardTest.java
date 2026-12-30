@@ -171,6 +171,11 @@ public class VirtualCardTest {
             check("PIN Admin sai thì thẻ vẫn hoạt động", Database.ACTIVE.equals(db.memberStatus("HV002")));
             int total = db.stats(today).members();
             long net = db.revenue(false).get(0).net(), sales = db.stats(today).totalRevenue();
+            sql(f, "UPDATE transactions SET so_tien = 100, so_du_sau = 900 WHERE ma_hv = 'HV002' AND so_giao_dich = 2");
+            expectError("CSDL bị sửa thành trừ 100 còn 900: không hoàn tiền", () -> members.cancel("HV002", "87654321"), "không khớp chữ ký");
+            check("Bị chặn thì thẻ vẫn hoạt động, nhật ký có cảnh báo", Database.ACTIVE.equals(db.memberStatus("HV002"))
+                    && db.logs(true).stream().anyMatch(l -> l.action().equals("Giao dịch trong CSDL bị sửa")));
+            sql(f, "UPDATE transactions SET so_tien = 300, so_du_sau = 700 WHERE ma_hv = 'HV002' AND so_giao_dich = 2");
             check("Hủy thẻ: hoàn đúng số dư 700", members.cancel("HV002", "87654321") == 700);
             check("Sau khi hủy: trạng thái Đã hủy, hết gói, lượt tập đã đóng, vẫn giữ lịch sử giao dịch",
                     Database.CANCELLED.equals(db.memberStatus("HV002")) && Database.expiry(db.member("HV002").hanGoi) == null
@@ -191,6 +196,21 @@ public class VirtualCardTest {
             expectError("Thẻ đã hủy không đăng nhập được dù đúng PIN", () -> members.login("2222"), "vô hiệu");
             mgr.eject();
             card.disconnect();
+            mgr.insert(db.createVirtualCard("Thẻ trắng 5"));
+            card.connect(CardService.VIRTUAL_READER);
+            sql(f, "UPDATE transactions SET so_du_sau = 500 WHERE ma_hv = 'HV001' AND so_giao_dich = 2");
+            expectError("Báo mất, CSDL bị sửa số dư 200 thành 500: không cấp lại thẻ",
+                    () -> members.reissueCard("1111", "87654321", db.member("HV001"), null), "không khớp chữ ký");
+            check("Bị chặn trước khi ghi lên thẻ: thẻ mới vẫn trắng", !card.isInitialized());
+            sql(f, "UPDATE transactions SET so_du_sau = 200 WHERE ma_hv = 'HV001' AND so_giao_dich = 2");
+            members.reissueCard("1111", "87654321", db.member("HV001"), null);
+            check("CSDL đúng thì cấp lại được, thẻ mới có 200", card.getBalance().balance() == 200);
+            card.connect(CardService.VIRTUAL_READER);
+            check("Thẻ cấp lại đăng nhập được, số dư khớp CSDL",
+                    members.login("1111").maHV.equals("HV001") && members.reconcile("HV001") == null);
+            mgr.eject();
+            card.disconnect();
+            db.reportLost("HV001");
             check("Báo mất rồi mới hủy: hoàn số dư 200 theo CSDL, không cần thẻ", members.cancel("HV001", "87654321") == 200);
             mgr.insert(db.createVirtualCard("Thẻ trắng 4"));
             card.connect(CardService.VIRTUAL_READER);
@@ -311,6 +331,13 @@ public class VirtualCardTest {
             check("CSDL không còn cột PIN dạng rõ", !left);
         }
         check("Trong file CSDL không còn sót PIN cũ", !Files.readString(f.toPath(), StandardCharsets.ISO_8859_1).contains("73951846"));
+    }
+
+    /** Sửa thẳng CSDL, giả lập người có quyền ghi vào CSDL. */
+    static void sql(File f, String q) throws Exception {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + f.getPath()); Statement st = c.createStatement()) {
+            if (st.executeUpdate(q) != 1) throw new IllegalStateException("Không sửa đúng 1 dòng: " + q);
+        }
     }
 
     static Map<String, String> parse(String query) {

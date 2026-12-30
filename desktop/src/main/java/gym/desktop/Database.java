@@ -1100,9 +1100,11 @@ public class Database implements AutoCloseable {
         }
     }
 
+    /** Hội viên được cấp lại thẻ ảo thì có cả thẻ cũ lẫn thẻ mới: ưu tiên thẻ có khóa đang đăng ký trong members. */
     public VirtualCard virtualCardByMember(String maHV) throws SQLException {
         if (maHV == null) return null;
-        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM virtual_cards WHERE ma_hv = ?")) {
+        try (PreparedStatement ps = conn.prepareStatement("SELECT * FROM virtual_cards WHERE ma_hv = ?"
+                + " ORDER BY CASE WHEN rsa_pub = (SELECT public_key FROM members WHERE members.ma_hv = virtual_cards.ma_hv) THEN 0 ELSE 1 END")) {
             ps.setString(1, maHV);
             try (ResultSet rs = ps.executeQuery()) {
                 return rs.next() ? readVirtualCard(rs) : null;
@@ -1201,5 +1203,24 @@ public class Database implements AutoCloseable {
     @Override
     public void close() throws SQLException {
         conn.close();
+    }
+
+    /** Giao dịch mới nhất của thẻ hiện tại, kèm nonce và chữ ký để kiểm tra lại. */
+    record SignedTx(String type, long amount, long balance, long txCount, byte[] nonce, byte[] signature) {
+    }
+
+    /** null nếu thẻ hiện tại chưa có giao dịch. */
+    SignedTx lastSignedTx(String maHV) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement("""
+                SELECT loai, so_tien, so_du_sau, so_giao_dich, nonce, chu_ky FROM transactions
+                WHERE ma_hv = ? AND the_so = (SELECT the_so FROM members WHERE ma_hv = ?)
+                ORDER BY so_giao_dich DESC LIMIT 1""")) {
+            ps.setString(1, maHV);
+            ps.setString(2, maHV);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? new SignedTx(rs.getString(1), rs.getLong(2), rs.getLong(3), rs.getLong(4),
+                        rs.getBytes(5), rs.getBytes(6)) : null;
+            }
+        }
     }
 }

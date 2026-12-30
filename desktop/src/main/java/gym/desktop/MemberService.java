@@ -215,7 +215,7 @@ public class MemberService {
         }
         boolean rejoin = Database.CANCELLED.equals(status);
         prepareAdminPin(null, adminPin, null);
-        long oldBalance = rejoin ? 0 : db.expected(info.maHV).balance();   // đã hủy thẻ: số dư cũ đã hoàn tiền mặt
+        long oldBalance = rejoin ? 0 : verifiedBalance(info.maHV);   // đã hủy thẻ: số dư cũ đã hoàn tiền mặt
         String cardId = db.nextCardId(LocalDate.now());
         card.init(pin, adminPin, cardId, info);
         card.verifyPin(pin);
@@ -243,13 +243,33 @@ public class MemberService {
             db.log(maHV, "Hủy thẻ thất bại", WRONG_ADMIN_PIN, true);
             throw new IllegalArgumentException(WRONG_ADMIN_PIN);
         }
-        long refund = db.expected(maHV).balance();
+        long refund = verifiedBalance(maHV);
         db.cancelMember(maHV, refund);
         boolean hasPackage = Database.expiry(m.hanGoi) != null;
         db.log(maHV, "Hủy thẻ", "Hoàn số dư " + Money.vnd(refund)
                 + (hasPackage ? ", dừng " + m.goiTap + " (hạn " + m.hanGoi + ")" : ""), false);
         card.notifyVirtualChanged();
         return refund;
+    }
+
+    /**
+     * Số dư theo CSDL, chỉ trả về khi chữ ký của giao dịch mới nhất còn khớp (chưa có giao dịch thì 0). Dùng khi phải chi tiền
+     * theo CSDL mà không có thẻ để đối chiếu (cấp lại, hủy thẻ): ai sửa số tiền hay số dư trong CSDL thì không ký lại được.
+     * ponytail: không phát hiện được việc xóa hẳn dòng mới nhất, thay khóa công khai, hoặc ký bằng khóa riêng của thẻ ảo
+     * (nằm trong CSDL); muốn chặn thì phải lưu bản sao giao dịch ở ngoài CSDL này.
+     */
+    private long verifiedBalance(String maHV) throws SQLException {
+        Database.SignedTx t = db.lastSignedTx(maHV);
+        if (t == null) return 0;
+        byte[] data = CardService.txData(Database.PAY.equals(t.type()), t.amount(), t.nonce(), t.balance(), t.txCount());
+        // Hội viên có thể giao dịch bằng thẻ thật hoặc bản thẻ ảo của thẻ đó, mỗi bản một khóa
+        for (PublicKey key : new PublicKey[]{db.publicKey(maHV), db.virtualPublicKey(maHV)}) {
+            if (key != null && verify(key, data, t.signature())) return t.balance();
+        }
+        db.log(maHV, "Giao dịch trong CSDL bị sửa", "Giao dịch số " + t.txCount() + " (" + t.type() + " " + Money.vnd(t.amount())
+                + ", số dư " + Money.vnd(t.balance()) + ") không khớp chữ ký của thẻ", true);
+        throw new IllegalStateException("Giao dịch mới nhất của " + maHV + " trong CSDL không khớp chữ ký của thẻ, có thể đã bị sửa."
+                + "\nKhông chuyển hay hoàn số dư. Kiểm tra lại giao dịch của hội viên này trước.");
     }
 
     /** Kết quả một lần quẹt thẻ ở quầy: vào (checkIn = true, kèm số ngày còn lại) hoặc ra (kèm thời gian tập). */

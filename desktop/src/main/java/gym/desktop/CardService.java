@@ -349,6 +349,11 @@ public class CardService {
         return new byte[]{(byte) (v >>> 24), (byte) (v >>> 16), (byte) (v >>> 8), (byte) v};
     }
 
+    /** Dựng lại chuỗi thẻ đã ký cho một giao dịch, để kiểm tra lại chữ ký lưu trong CSDL (cùng cấu trúc TxResult.signedData). */
+    static byte[] txData(boolean pay, long amount, byte[] nonce, long balance, long txCount) {
+        return concat(new byte[]{(byte) (pay ? INS_PAY : INS_TOPUP)}, int4(amount), nonce, int4(balance), int4(txCount));
+    }
+
     static long uint32(byte[] b, int off) {
         return ((b[off] & 0xFFL) << 24) | ((b[off + 1] & 0xFFL) << 16) | ((b[off + 2] & 0xFFL) << 8) | (b[off + 3] & 0xFFL);
     }
