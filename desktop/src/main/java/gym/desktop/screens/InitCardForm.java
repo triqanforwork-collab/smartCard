@@ -196,25 +196,22 @@ public class InitCardForm extends javax.swing.JPanel {
             String pin = gym.desktop.MemberService.DEFAULT_PIN;
             String admin = Input.pin(txtAdminPin, null, "PIN Admin");
             if (pin.equals(admin)) throw new IllegalArgumentException("PIN Admin không được trùng PIN mặc định của thẻ (" + pin + ")");
-            String pinNote = "\nPIN mặc định: " + pin + ". Hội viên phải đổi PIN trước khi dùng thẻ.";
+            String pinNote = "\nPIN mặc định: " + pin + ".\nHội viên kết nối thẻ bằng PIN này, phần mềm sẽ yêu cầu đổi sang PIN riêng.";
             if (app.reissue != null) {
                 // Cấp lại thẻ: thay khóa công khai, chuyển số dư theo CSDL sang thẻ mới (xem MemberService.reissueCard)
                 boolean rejoin = gym.desktop.Database.CANCELLED.equals(app.db.memberStatus(m.maHV));
                 String cardId = app.members.reissueCard(pin, admin, m, photoBytes);
                 app.kioskAdminPin = admin;
                 app.reissue = null;
-                app.member = m;
                 JOptionPane.showMessageDialog(this, "Đã cấp lại thẻ cho " + m.maHV + ". Mã thẻ mới: " + cardId
                         + (rejoin ? ".\nHội viên đăng ký lại: số dư bắt đầu từ 0, chưa có gói tập." : ".\nSố dư của thẻ cũ đã được chuyển sang thẻ mới.") + pinNote);
             } else {
                 // Khởi tạo thẻ, ghi ảnh, lưu hội viên + khóa công khai RSA vào CSDL (xem MemberService.issueCard)
                 String cardId = app.members.issueCard(pin, admin, m, photoBytes);
                 app.kioskAdminPin = admin;
-                app.member = m;
                 JOptionPane.showMessageDialog(this, "Khởi tạo thẻ thành công.\nMã hội viên: " + m.maHV + "\nMã thẻ: " + cardId + pinNote);
             }
-            app.pinToChange = pin;   // hội viên đặt PIN riêng ngay tại quầy, hoặc Đăng xuất rồi đổi ở lần đăng nhập đầu
-            app.go(MainFrame.CHANGE_PIN);
+            app.logout();   // rút thẻ, về màn Kết nối: lần đầu hội viên nhập PIN mặc định thì PinForm bắt đổi PIN
         } catch (Exception e) {
             app.error(e);
         } finally {
